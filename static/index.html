@@ -61,7 +61,7 @@
 
     <div class="row">
       <div class="rlabel">
-        <b id="lblPrice">سعر الوحدة</b>
+        <b id="lblPrice"><span id="lblPriceTxt">سعر الوحدة</span></b>
         <i id="hintPrice">اللي العميل بيدفعه</i>
       </div>
       <div class="rinput">
@@ -72,7 +72,7 @@
 
     <div class="row">
       <div class="rlabel">
-        <b id="lblCost">تكلفة الوحدة<button class="det" type="button" data-det="vcost">تفصيل</button></b>
+        <b id="lblCost"><span id="lblCostTxt">تكلفة الوحدة</span><button class="det" type="button" data-det="vcost">تفصيل</button></b>
         <i id="hintCost">اللي دفعته انت فيها</i>
       </div>
       <div class="rinput">
@@ -109,7 +109,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="scenCard">
     <div class="card-head">
       <h2 class="card-title">لو رقم اتحرك ١٠٪</h2>
       <span class="hint" id="taxChip"></span>
@@ -125,6 +125,7 @@
     <div class="grip"></div>
     <div class="sheet-head">
       <h2 id="sheetTitle">—</h2>
+      <button class="sheet-back" id="sheetBack" type="button" hidden>رجوع</button>
       <button class="sheet-x" type="button" data-close="1" aria-label="قفل">✕</button>
     </div>
     <p class="sheet-sub" id="sheetSub"></p>

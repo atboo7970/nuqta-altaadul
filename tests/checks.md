@@ -97,6 +97,72 @@ let first = at(rows, 0);
 total = total + 1;
 if (check("H price_up", str(unwrap_or(get(first, "units"), -1)), "240")) { pass = pass + 1; }
 
+// ط) تكلفة طبق من خامات حقيقية: فراخ ٢٥٠ جم بكيلو ١٢٠ وفاقد ٣٠٪، أرز ١٥٠ جم
+// بكيلو ٣٨ وفاقد ٢٪، زيت ٣٠ مل بلتر ٩٥، وتغليف ٢٫٥ وغاز ١.
+// فراخ: ٠٫٢٥ ÷ ٠٫٧ × ١٢٠ = ٤٢٫٨٦ | أرز: ٠٫١٥ ÷ ٠٫٩٨ × ٣٨ = ٥٫٨٢ | زيت: ٢٫٨٥
+let l1 = [];
+let r1 = {};
+put(r1, "name", "فراخ");
+put(r1, "price", 120.0);
+put(r1, "qty", 0.25);
+put(r1, "waste", 0.3);
+push(l1, r1);
+let r2 = {};
+put(r2, "name", "أرز");
+put(r2, "price", 38.0);
+put(r2, "qty", 0.15);
+put(r2, "waste", 0.02);
+push(l1, r2);
+let r3 = {};
+put(r3, "name", "زيت");
+put(r3, "price", 95.0);
+put(r3, "qty", 0.03);
+put(r3, "waste", 0.0);
+push(l1, r3);
+let e1 = [];
+let x1 = {};
+put(x1, "name", "تغليف");
+put(x1, "cost", 2.5);
+push(e1, x1);
+let x2 = {};
+put(x2, "name", "غاز");
+put(x2, "cost", 1.0);
+push(e1, x2);
+
+let dish = calc.dish_cost(l1, e1);
+total = total + 1;
+if (check("T items", s(dish, "items_total"), "51.53")) { pass = pass + 1; }
+total = total + 1;
+if (check("T extras", s(dish, "extras_total"), "3.5")) { pass = pass + 1; }
+total = total + 1;
+if (check("T total", s(dish, "total"), "55.03")) { pass = pass + 1; }
+total = total + 1;
+if (check("T no_waste", s(dish, "no_waste_total"), "42.05")) { pass = pass + 1; }
+total = total + 1;
+if (check("T waste_cost", s(dish, "waste_cost"), "12.98")) { pass = pass + 1; }
+
+// ي) الفاقد لوحده بيفرق: نفس الطبق بفاقد صفر يطلع ٣٠ مش ٤٢٫٨٦
+let r1b = {};
+put(r1b, "name", "فراخ");
+put(r1b, "price", 120.0);
+put(r1b, "qty", 0.25);
+put(r1b, "waste", 0.0);
+let l2 = [];
+push(l2, r1b);
+let d2 = calc.dish_cost(l2, []);
+total = total + 1;
+if (check("Y no waste", s(d2, "total"), "30")) { pass = pass + 1; }
+
+// ك) التكلفة دي بتدخل التعادل: ٦٠٬٠٠٠ ثابت، سعر ١٢٠، تكلفة ٥٥٫٠٣ ← ٩٢٤ طبق
+let k = calc.compute_full(60000.0, 120.0, 55.03, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+total = total + 1;
+if (check("K units", s(k, "units"), "924")) { pass = pass + 1; }
+
+// ل) طبق فاضي: صفر، من غير أي انهيار
+let empty = calc.dish_cost([], []);
+total = total + 1;
+if (check("L empty", s(empty, "total"), "0")) { pass = pass + 1; }
+
 print("");
 print("النتيجة: " + str(pass) + " من " + str(total));
 if (pass == total) {

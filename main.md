@@ -64,3 +64,19 @@ let comm = calc.fnum(query, "commission");
 let fees = calc.fnum(query, "fees");
 return respond(200, calc.compute_full(fixed, price, vcost, vat, int(inclusive), disc, target, current, share, comm, fees));
 ```
+
+```route:POST /api/dish
+let body = get(req, "body");
+if (type_of(body) != "map") {
+  return respond(400, {"error": "مفيش خامات في الطلب."});
+}
+let lines = get(body, "lines");
+if (type_of(lines) != "list") {
+  lines = [];
+}
+let extras = get(body, "extras");
+if (type_of(extras) != "list") {
+  extras = [];
+}
+return respond(200, calc.dish_cost(lines, extras));
+```

@@ -374,3 +374,87 @@ function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: fl
   return out;
 }
 ```
+
+## تكلفة الطبق من الخامات
+
+صاحب المطعم عارف سعر الفراخ النهاردة، ومش عارف تكلفة الطبق. فبندخل الخامات
+بأسعارها والكمية اللي بتتحط في الطبق، والتكلفة بتطلع لوحدها وتدخل في خانة
+تكلفة الوحدة، فالحسابين يبقوا حاجة واحدة.
+
+كيلو مشترى مش كيلو مقدّم: الفراخ بتفقد حوالي ٣٠٪ في التنضيف، فاللي بيتحط في
+الطبق ٢٥٠ جم بيتشرى ٢٥٠ ÷ (١ − ٠٫٣) = ٣٥٧ جم. عشان كده الفاقد **بيقسم على
+(١ − نسبة الفاقد)**، مش بيتضاف بعدين: خامة بيفقد منها نصها، الكمية المطلوبة
+منها بتتضاعف.
+
+وكل سطر بيتقفل على قرشين قبل الجمع، عشان الرقم اللي في الشيت هو نفسه اللي
+بيتحسب بالإيد، ومفيش كسور بتتراكم.
+
+```fn
+function cost_line(price: float, qty: float, waste: float): float {
+  let p = price;
+  if (p < 0.0) {
+    p = 0.0;
+  }
+  let q = qty;
+  if (q < 0.0) {
+    q = 0.0;
+  }
+  let w = waste;
+  if (w < 0.0) {
+    w = 0.0;
+  }
+  // خامة بتفقد ٩٠٪ أو أكتر مالهاش معنى عملي، وبتقسم على صفر
+  if (w > 0.9) {
+    w = 0.9;
+  }
+  let served = q / (1.0 - w);
+  return round2(served * p);
+}
+```
+
+```fn
+function dish_cost(lines: list, extras: list): map {
+  let out = {};
+  let rows = [];
+  let items = 0.0;
+  let raw = 0.0;
+  let i = 0;
+  while (i < len(lines)) {
+    let l = at(lines, i);
+    let price = fnum(l, "price");
+    let qty = fnum(l, "qty");
+    let waste = fnum(l, "waste");
+    let c = cost_line(price, qty, waste);
+    let c0 = cost_line(price, qty, 0.0);
+    items = items + c;
+    raw = raw + c0;
+    let r = {};
+    put(r, "name", str(unwrap_or(get(l, "name"), "")));
+    put(r, "cost", c);
+    put(r, "cost_no_waste", c0);
+    push(rows, r);
+    i = i + 1;
+  }
+  let exrows = [];
+  let ex = 0.0;
+  let j = 0;
+  while (j < len(extras)) {
+    let e = at(extras, j);
+    let c = round2(fnum(e, "cost"));
+    ex = ex + c;
+    let r = {};
+    put(r, "name", str(unwrap_or(get(e, "name"), "")));
+    put(r, "cost", c);
+    push(exrows, r);
+    j = j + 1;
+  }
+  put(out, "lines", rows);
+  put(out, "extras", exrows);
+  put(out, "items_total", round2(items));
+  put(out, "extras_total", round2(ex));
+  put(out, "total", round2(items + ex));
+  put(out, "no_waste_total", round2(raw + ex));
+  put(out, "waste_cost", round2(items - raw));
+  return out;
+}
+```
