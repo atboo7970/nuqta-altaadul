@@ -1,0 +1,4 @@
+# `midad run .` reads this file: the entry point.
+[project]
+name = "nuqta-altaadul"
+entry = "main.md"
