@@ -19,12 +19,62 @@ const PRESETS = {
   loss:  {fixed: 30000, price: 90,  vcost: 120}
 };
 
-const SCEN = [
-  ['price_up',   'سعر الوحدة +١٠٪'],
-  ['price_down', 'سعر الوحدة −١٠٪'],
-  ['vcost_up',   'تكلفة الوحدة +١٠٪'],
-  ['vcost_down', 'تكلفة الوحدة −١٠٪']
-];
+// الوضعين: منتج واحد، ومتوسط. الحساب واحد في الاتنين (المصروف الثابت ÷ هامش الوحدة)،
+// اللي بيتغير هو الوحدة اللي بتتحسب بيها: صنف واحد، ولا فاتورة عميل بمتوسطها.
+const TXT = {
+  one: {
+    unit: 'وحدة',
+    priceLabel: 'سعر الوحدة',
+    priceHint: 'اللي العميل بيدفعه',
+    costLabel: 'تكلفة الوحدة',
+    costHint: 'اللي دفعته انت فيها',
+    marginLabel: 'هامش الوحدة',
+    heroLabel: 'عشان تغطي مصاريفك لازم تبيع',
+    sub: 'كام وحدة تبيعها في الشهر وتغطي مصاريفك؟',
+    perDay: 'كل يوم',
+    scenPrice: 'سعر الوحدة',
+    scenCost: 'تكلفة الوحدة',
+    noPriceLabel: 'اكتب سعر الوحدة الأول',
+    noPriceLine: 'من غير سعر مفيش دخل، ومفيش نقطة تعادل.',
+    noPriceScen: 'محتاج سعر للوحدة عشان نحسب.',
+    lossLabel: 'كل وحدة بتخسرك',
+    lossLine: 'سعر البيع مش أعلى من تكلفة الوحدة، فمفيش رقم تبيعّه وتوصل بيه للتعادل: كل وحدة تزيد الخسارة.',
+    minLine: 'أقل سعر يخليك تبدأ تكسب: ',
+    chartLossHint: 'الخسارة بتزيد مع كل وحدة',
+    zeroLabel: 'مصاريفك الثابتة صفر، فأي وحدة مكسب',
+    zeroLine: 'مفيش مصاريف لازم تغطيها، فأول وحدة تبيعها بتدخل مكسب على طول.',
+    zeroFoot: 'هامش الوحدة ',
+    zeroHint: 'من أول وحدة وانت فوق الصفر'
+  },
+  avg: {
+    unit: 'فاتورة',
+    priceLabel: 'متوسط سعر البيع',
+    priceHint: 'متوسط اللي العميل بيدفعه في الفاتورة',
+    costLabel: 'متوسط تكلفة الفاتورة',
+    costHint: 'متوسط اللي بتدفعه انت فيها',
+    marginLabel: 'هامش الفاتورة',
+    heroLabel: 'عشان تغطي مصاريفك محتاج',
+    sub: 'كام فاتورة في الشهر تغطي مصاريفك؟',
+    perDay: 'كل يوم',
+    scenPrice: 'سعر الفاتورة',
+    scenCost: 'تكلفة الفاتورة',
+    noPriceLabel: 'اكتب متوسط سعر البيع الأول',
+    noPriceLine: 'من غير متوسط سعر مفيش دخل، ومفيش نقطة تعادل.',
+    noPriceScen: 'محتاج متوسط سعر للفاتورة عشان نحسب.',
+    lossLabel: 'كل فاتورة بتخسرك',
+    lossLine: 'متوسط سعر الفاتورة مش أعلى من متوسط تكلفتها، فمفيش رقم تبيعّه وتوصل بيه للتعادل: كل فاتورة تزيد الخسارة.',
+    minLine: 'أقل متوسط سعر يخليك تبدأ تكسب: ',
+    chartLossHint: 'الخسارة بتزيد مع كل فاتورة',
+    zeroLabel: 'مصاريفك الثابتة صفر، فأي فاتورة مكسب',
+    zeroLine: 'مفيش مصاريف لازم تغطيها، فأول فاتورة تبيعها بتدخل مكسب على طول.',
+    zeroFoot: 'هامش الفاتورة ',
+    zeroHint: 'من أول فاتورة وانت فوق الصفر'
+  }
+};
+
+let MODE = 'one';
+let last = null;
+const T = () => TXT[MODE] || TXT.one;
 
 // أرقام عربية أو إنجليزية، بفواصل أو من غيرها
 function parseNum(v) {
@@ -84,7 +134,7 @@ async function run() {
 }
 
 function writeHash(n) {
-  const h = '#f=' + n.fixed + '&p=' + n.price + '&v=' + n.vcost;
+  const h = '#m=' + MODE + '&f=' + n.fixed + '&p=' + n.price + '&v=' + n.vcost;
   if (location.hash !== h) history.replaceState(null, '', h);
 }
 
@@ -94,11 +144,31 @@ function readHash() {
     const [k, v] = kv.split('=');
     if (k) m[k] = v;
   });
+  if (m.m === 'avg') MODE = 'avg';
   if (m.f == null && m.p == null && m.v == null) return false;
   box.fixed.value = toAr(parseNum(m.f));
   box.price.value = toAr(parseNum(m.p));
   box.vcost.value = toAr(parseNum(m.v));
   return true;
+}
+
+// بيغيّر الكلمات بس (عناوين الحقول، وحدة الحساب) من غير ما يلمس الأرقام.
+function applyMode() {
+  const t = T();
+  $('lblPrice').textContent = t.priceLabel;
+  $('hintPrice').textContent = t.priceHint;
+  $('lblCost').textContent = t.costLabel;
+  $('hintCost').textContent = t.costHint;
+  $('lblMargin').textContent = t.marginLabel;
+  $('sub').textContent = t.sub;
+  box.price.setAttribute('aria-label', t.priceLabel);
+  box.vcost.setAttribute('aria-label', t.costLabel);
+  document.querySelectorAll('#modes button').forEach(b => {
+    const on = b.dataset.mode === MODE;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  if (last) render(last);
 }
 
 function setHero(state, label, big, unit, line, foot) {
@@ -111,19 +181,22 @@ function setHero(state, label, big, unit, line, foot) {
 }
 
 function render(d) {
+  last = d;
+  const t = T();
+  const unit = t.unit;
   const status = d.status;
   const units = Number(d.units);
   const margin = Number(d.margin);
   const pct = Number(d.margin_pct);
 
   if (status === 'no_price') {
-    setHero('loss', 'اكتب سعر الوحدة الأول', '—', '', 'من غير سعر مفيش دخل، ومفيش نقطة تعادل.', '');
+    setHero('loss', t.noPriceLabel, '—', '', t.noPriceLine, '');
     $('revenue').textContent = '—';
     $('margin').textContent = money(margin);
     $('marginPct').textContent = '—';
     $('chart').innerHTML = '';
     $('chartHint').textContent = '';
-    $('scen').innerHTML = '<li><span class="sl">محتاج سعر للوحدة عشان نحسب.</span></li>';
+    $('scen').innerHTML = '<li><span class="sl">' + t.noPriceScen + '</span></li>';
     return;
   }
 
@@ -131,17 +204,17 @@ function render(d) {
     const loss = Number(d.loss_per_unit);
     setHero(
       'loss',
-      'كل وحدة بتخسرك',
+      t.lossLabel,
       fmt0(loss),
       'ج.م',
-      'سعر البيع مش أعلى من تكلفة الوحدة، فمفيش رقم تبيعّه وتوصل بيه للتعادل: كل وحدة تزيد الخسارة.',
-      'أقل سعر يخليك تبدأ تكسب: ' + money(d.min_price)
+      t.lossLine,
+      t.minLine + money(d.min_price)
     );
     $('revenue').textContent = 'مفيش';
     $('margin').textContent = '−' + money(Math.abs(margin));
     $('marginPct').textContent = '—';
-    $('chartHint').textContent = 'الخسارة بتزيد مع كل وحدة';
-    $('chart').innerHTML = chart(d);
+    $('chartHint').textContent = t.chartLossHint;
+    $('chart').innerHTML = chart(d, unit);
     $('scen').innerHTML = scenHTML(d, -1);
     return;
   }
@@ -149,17 +222,17 @@ function render(d) {
   if (status === 'zero_fixed') {
     setHero(
       'ok',
-      'مصاريفك الثابتة صفر، فأي وحدة مكسب',
+      t.zeroLabel,
       '٠',
-      'وحدة',
-      'مفيش مصاريف لازم تغطيها، فأول وحدة تبيعها بتدخل مكسب على طول.',
-      'هامش الوحدة ' + money(margin) + ' من أول وحدة'
+      unit,
+      t.zeroLine,
+      t.zeroFoot + money(margin) + ' من أول ' + unit
     );
     $('revenue').textContent = money(0);
     $('margin').textContent = money(margin);
     $('marginPct').textContent = fmt1(pct) + '٪';
-    $('chartHint').textContent = 'من أول وحدة وانت فوق الصفر';
-    $('chart').innerHTML = chart(d);
+    $('chartHint').textContent = t.zeroHint;
+    $('chart').innerHTML = chart(d, unit);
     $('scen').innerHTML = scenHTML(d, 0);
     return;
   }
@@ -167,18 +240,18 @@ function render(d) {
   // ok
   setHero(
     'ok',
-    'عشان تغطي مصاريفك لازم تبيع',
+    t.heroLabel,
     fmt0(units),
-    'وحدة',
-    'تبيع ' + fmt0(units) + ' وحدة في الشهر (حوالي ' + fmt0(d.per_day) + ' كل يوم) بإيراد ' +
+    unit,
+    'تبيع ' + fmt0(units) + ' ' + unit + ' في الشهر (حوالي ' + fmt0(d.per_day) + ' ' + t.perDay + ') بإيراد ' +
       money(d.revenue) + '، وتغطي مصاريفك وتوصل للصفر.',
     ''
   );
   $('revenue').textContent = money(d.revenue);
   $('margin').textContent = money(margin);
   $('marginPct').textContent = fmt1(pct) + '٪';
-  $('chartHint').textContent = 'عند ' + fmt0(units) + ' وحدة';
-  $('chart').innerHTML = chart(d);
+  $('chartHint').textContent = 'عند ' + fmt0(units) + ' ' + unit;
+  $('chart').innerHTML = chart(d, unit);
   $('scen').innerHTML = scenHTML(d, units);
   markPreset();
 }
@@ -193,6 +266,13 @@ function markPreset() {
 }
 
 function scenHTML(d, base) {
+  const t = T();
+  const SCEN = [
+    ['price_up',   t.scenPrice + ' +١٠٪'],
+    ['price_down', t.scenPrice + ' −١٠٪'],
+    ['vcost_up',   t.scenCost + ' +١٠٪'],
+    ['vcost_down', t.scenCost + ' −١٠٪']
+  ];
   const rows = (d.scenarios || []).filter(r => SCEN.some(s => s[0] === r.key));
   let html = '';
   rows.forEach(r => {
@@ -210,12 +290,13 @@ function scenHTML(d, base) {
     } else {
       chip = '';
     }
-    html += '<li><span class="sl">' + label + '</span><span class="sv">' + fmt0(u) + ' وحدة</span>' + chip + '</li>';
+    html += '<li><span class="sl">' + label + '</span><span class="sv">' + fmt0(u) + ' ' + t.unit + '</span>' + chip + '</li>';
   });
   return html;
 }
 
-function chart(d) {
+function chart(d, unitWord) {
+  const unit = unitWord || T().unit;
   const W = 320, H = 88, pl = 12, pr = 14, pt = 12, pb = 16;
   const units = Number(d.units);
   const margin = Number(d.margin);
@@ -256,14 +337,14 @@ function chart(d) {
        <text x="${X(units).toFixed(1)}" y="${(zero - 11).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#0b6b4a">${fmt0(units)}</text>`
     : '';
 
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="خط المكسب والخسارة مع عدد الوحدات">
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="خط المكسب والخسارة مع عدد ${unit}">
     <line x1="${pl}" y1="${zero.toFixed(1)}" x2="${W - pr}" y2="${zero.toFixed(1)}" stroke="#e0d5c1" stroke-width="1" stroke-dasharray="3 3"/>
     ${gainArea ? `<path d="${gainArea}" fill="#cdeadb" opacity=".75"/>` : ''}
     <path d="${lossArea}" fill="#f4d7ce" opacity=".55"/>
     <path d="${linePath}" fill="none" stroke="#171310" stroke-width="2.2" stroke-linecap="round"/>
     ${dot}
     <text x="${pl}" y="${H - 6}" font-size="9.5" fill="#8b7e6e" direction="ltr">صفر</text>
-    <text x="${W - pr}" y="${H - 6}" text-anchor="end" font-size="9.5" fill="#8b7e6e" direction="ltr">${fmt0(xmax)} وحدة</text>
+    <text x="${W - pr}" y="${H - 6}" text-anchor="end" font-size="9.5" fill="#8b7e6e" direction="ltr">${fmt0(xmax)} ${unit}</text>
   </svg>`;
 }
 
@@ -291,9 +372,18 @@ $('presets').addEventListener('click', e => {
   run();
 });
 
+$('modes').addEventListener('click', e => {
+  const b = e.target.closest('button[data-mode]');
+  if (!b || b.dataset.mode === MODE) return;
+  MODE = b.dataset.mode;
+  applyMode();
+  writeHash(readInputs());
+});
+
 if (!readHash()) {
   box.fixed.value = toAr(30000);
   box.price.value = toAr(250);
   box.vcost.value = toAr(150);
 }
+applyMode();
 run();

@@ -54,6 +54,18 @@ body{
 .presets button:hover{border-color:#d6c8ad}
 .presets button.on{background:var(--ink);border-color:var(--ink);color:#fdfaf2;box-shadow:0 6px 16px rgba(25,20,17,.16)}
 
+/* ---- switch between one product and an average ticket ---- */
+.modes{
+  display:inline-flex;flex:0 0 auto;gap:1px;padding:1px;
+  border:1px solid var(--line);background:#fffdf7;border-radius:999px;
+}
+.modes button{
+  border:0;background:transparent;font:inherit;font-size:9.5px;font-weight:600;
+  color:var(--muted);padding:3px 7px;border-radius:999px;cursor:pointer;line-height:1.15;
+  transition:background .15s,color .15s;
+}
+.modes button.on{background:var(--ink);color:#fdfaf2}
+
 /* ---- cards ---- */
 .card{
   background:var(--card);border:1px solid var(--line);border-radius:18px;

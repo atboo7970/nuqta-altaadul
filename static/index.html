@@ -23,7 +23,7 @@
     </svg>
     <div class="brand">
       <h1>نقطة التعادل</h1>
-      <p>كام وحدة تبيعها في الشهر وتغطي مصاريفك؟</p>
+      <p id="sub">كام وحدة تبيعها في الشهر وتغطي مصاريفك؟</p>
     </div>
     <a class="midad" href="https://github.com/midadlang/midad" target="_blank" rel="noopener" title="مكتوبة بلغة مداد" aria-label="مداد على GitHub"><svg viewBox="0 0 208 128" aria-hidden="true"><path d="M27.5 7.5 H180.5 L200.5 27.5 V100.5 L180.5 120.5 H27.5 L7.5 100.5 V27.5 Z" fill="none" stroke="currentColor" stroke-width="15" stroke-linejoin="miter" stroke-linecap="butt"/><path d="M30 98 V30 H50 L70 55 L90 30 H110 V98 H90 V59 L78 71 H62 L50 59 V98 Z" fill="currentColor"/><path class="accent" d="M145.0 28 H165.0 V44 L145.0 68 Z" fill="currentColor"/><circle class="accent" cx="156" cy="92" r="12" fill="currentColor"/></svg><span>مداد</span></a>
   </header>
@@ -36,7 +36,13 @@
   </nav>
 
   <section class="card nums" aria-label="أرقامك">
-    <h2 class="card-title">أرقامك في الشهر</h2>
+    <div class="card-head">
+      <h2 class="card-title">أرقامك في الشهر</h2>
+      <div class="modes" id="modes" role="group" aria-label="طريقة الحساب">
+        <button type="button" data-mode="one" class="on">منتج واحد</button>
+        <button type="button" data-mode="avg">متوسط</button>
+      </div>
+    </div>
 
     <div class="row">
       <div class="rlabel">
@@ -51,8 +57,8 @@
 
     <div class="row">
       <div class="rlabel">
-        <b>سعر الوحدة</b>
-        <i>اللي العميل بيدفعه</i>
+        <b id="lblPrice">سعر الوحدة</b>
+        <i id="hintPrice">اللي العميل بيدفعه</i>
       </div>
       <div class="rinput">
         <input id="price" type="text" inputmode="decimal" autocomplete="off" value="250" aria-label="سعر بيع الوحدة">
@@ -62,8 +68,8 @@
 
     <div class="row">
       <div class="rlabel">
-        <b>تكلفة الوحدة</b>
-        <i>اللي دفعته انت فيها</i>
+        <b id="lblCost">تكلفة الوحدة</b>
+        <i id="hintCost">اللي دفعته انت فيها</i>
       </div>
       <div class="rinput">
         <input id="vcost" type="text" inputmode="decimal" autocomplete="off" value="150" aria-label="التكلفة المتغيرة للوحدة">
@@ -78,7 +84,7 @@
     <p class="hero-line" id="heroLine"></p>
     <div class="stats">
       <div class="stat"><span class="k">إيراد التعادل</span><span class="v" id="revenue">—</span></div>
-      <div class="stat"><span class="k">هامش الوحدة</span><span class="v" id="margin">—</span></div>
+      <div class="stat"><span class="k" id="lblMargin">هامش الوحدة</span><span class="v" id="margin">—</span></div>
       <div class="stat"><span class="k">نسبة الهامش</span><span class="v" id="marginPct">—</span></div>
     </div>
     <div class="hero-foot" id="heroFoot"></div>
