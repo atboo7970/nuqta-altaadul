@@ -124,8 +124,8 @@ function units_for(fixed: float, price: float, vcost: float): number {
 مداد لسه قبل 1.0، والتغييرات بين الإصدارات حقيقية: 0.5.0 غيّر قارئ الـfrontmatter كله، و0.5.1 غيّر مكتبة JSON لأسباب أمنية. يعني «آخر نسخة» مش قرار سليم: اللي بيبني لازم يبني على نفس اللي اتجرّب.
 
 ```
-ARG MIDAD_VERSION=0.5.1
-ARG MIDAD_SHA256=3601cb8b4dfb20e20bdaf6f312b5563a00457371fa8997e1fe29b8b4721caf73
+ARG MIDAD_VERSION=0.6.0
+ARG MIDAD_SHA256=27953e2486d6876f293a23e588514857e7ef412dbb86c353d1c3b7c82b02fb10
 
 RUN set -eux; \
     curl -fsSL -o /tmp/midad.tgz "https://github.com/midadlang/midad/releases/download/v${MIDAD_VERSION}/midad-x86_64-unknown-linux-gnu.tar.gz"; \
@@ -136,20 +136,20 @@ RUN set -eux; \
     midad --version
 ```
 
-السطر اللي بيفرق هو `sha256sum -c -`: لو الملف اللي نزّل مش هو اللي اتوقّعته، البناء بيقف. النسخة لوحدها بتقول «عايز 0.5.1»؛ والـsha بيقول «وعايز نفس البايتات». ملف الـrelease بيتغيّر، والـsha هو اللي بيمسك التغيير.
+السطر اللي بيفرق هو `sha256sum -c -`: لو الملف اللي نزّل مش هو اللي اتوقّعته، البناء بيقف. النسخة لوحدها بتقول «عايز 0.6.0»؛ والـsha بيقول «وعايز نفس البايتات». ملف الـrelease بيتغيّر، والـsha هو اللي بيمسك التغيير.
 
 قيمة الـsha مش بتتكتب من الذاكرة. بتتنزّل من جنب الملف نفسه، وبتتقارن:
 
 ```
-curl -fsSL "https://github.com/midadlang/midad/releases/download/v0.5.1/midad-x86_64-unknown-linux-gnu.tar.gz.sha256"
-# 3601cb8b4dfb20e20bdaf6f312b5563a00457371fa8997e1fe29b8b4721caf73  midad-x86_64-unknown-linux-gnu.tar.gz
+curl -fsSL "https://github.com/midadlang/midad/releases/download/v0.6.0/midad-x86_64-unknown-linux-gnu.tar.gz.sha256"
+# 27953e2486d6876f293a23e588514857e7ef412dbb86c353d1c3b7c82b02fb10  midad-x86_64-unknown-linux-gnu.tar.gz
 ```
 
 القيمة دي مطابقة لللي في الـDockerfile في الريبوهين، واتأكدنا منها النهارده بتنزيل الملف وحسابه. الـtar فيه ملفين: `midad` و`libmidad_rt.a`. الـDockerfile بيفكّ الأول بس، وده كفاية لأن التطبيق بيشتغل على المفسّر؛ لو هتعمل بناء أصلي (--native-all) لازم الاتنين يفضلوا جنب بعض.
 
 ### فرق لازم متخلطوش
 
-`midad: "0.1"` في أول كل ملف ده إصدار صيغة اللغة، مش إصدار البرنامج. تغييره معناه تغيير في اللغة نفسها. إصدار الـruntime هو 0.5.1 اللي في الـDockerfile. الاتنين بيتحركوا لأسباب مختلفة.
+`midad: "0.1"` في أول كل ملف ده إصدار صيغة اللغة، مش إصدار البرنامج. تغييره معناه تغيير في اللغة نفسها. إصدار الـruntime هو 0.6.0 اللي في الـDockerfile. الاتنين بيتحركوا لأسباب مختلفة.
 
 ## الحاوية
 
