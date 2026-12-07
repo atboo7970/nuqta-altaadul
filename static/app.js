@@ -23,9 +23,7 @@ const SCEN = [
   ['price_up',   'سعر الوحدة +١٠٪'],
   ['price_down', 'سعر الوحدة −١٠٪'],
   ['vcost_up',   'تكلفة الوحدة +١٠٪'],
-  ['vcost_down', 'تكلفة الوحدة −١٠٪'],
-  ['fixed_up',   'التكاليف الثابتة +١٠٪'],
-  ['fixed_down', 'التكاليف الثابتة −١٠٪']
+  ['vcost_down', 'تكلفة الوحدة −١٠٪']
 ];
 
 // أرقام عربية أو إنجليزية، بفواصل أو من غيرها
@@ -49,6 +47,7 @@ function readInputs() {
 
 let timer = null;
 let seq = 0;
+let tries = 0;
 
 function schedule() {
   clearTimeout(timer);
@@ -68,9 +67,16 @@ async function run() {
     });
     const data = await res.json();
     if (mine !== seq) return;
+    tries = 0;
     render(data);
   } catch (e) {
     if (mine !== seq) return;
+    // أول تحميل ممكن يسبق تشغيل السيرفر (أو نت قطع)، فبنحاول مرة كمان
+    if (tries < 2) {
+      tries = tries + 1;
+      setTimeout(run, 800);
+      return;
+    }
     $('heroLine').textContent = 'مش قادر أوصل للحساب. جرّب تاني.';
   } finally {
     if (mine === seq) document.body.classList.remove('busy');
@@ -164,9 +170,9 @@ function render(d) {
     'عشان تغطي مصاريفك لازم تبيع',
     fmt0(units),
     'وحدة',
-    'تبيع ' + fmt0(units) + ' وحدة في الشهر بإيراد ' + money(d.revenue) +
-      '، وتكون غطيت مصاريفك ووصلت للصفر بالظبط.',
-    units > 0 ? 'يعني حوالي ' + fmt0(d.per_day) + ' وحدة كل يوم' : 'أي وحدة بتبيعها مكسب'
+    'تبيع ' + fmt0(units) + ' وحدة في الشهر (حوالي ' + fmt0(d.per_day) + ' كل يوم) بإيراد ' +
+      money(d.revenue) + '، وتغطي مصاريفك وتوصل للصفر.',
+    ''
   );
   $('revenue').textContent = money(d.revenue);
   $('margin').textContent = money(margin);
@@ -187,7 +193,7 @@ function markPreset() {
 }
 
 function scenHTML(d, base) {
-  const rows = d.scenarios || [];
+  const rows = (d.scenarios || []).filter(r => SCEN.some(s => s[0] === r.key));
   let html = '';
   rows.forEach(r => {
     const label = (SCEN.find(s => s[0] === r.key) || [r.key, r.key])[1];
@@ -210,7 +216,7 @@ function scenHTML(d, base) {
 }
 
 function chart(d) {
-  const W = 320, H = 150, pl = 12, pr = 14, pt = 16, pb = 22;
+  const W = 320, H = 88, pl = 12, pr = 14, pt = 12, pb = 16;
   const units = Number(d.units);
   const margin = Number(d.margin);
   const fixed = Number(d.fixed);
@@ -247,7 +253,7 @@ function chart(d) {
   const dot = ok
     ? `<circle cx="${X(units).toFixed(1)}" cy="${zero.toFixed(1)}" r="8" fill="#0b6b4a" opacity=".12"/>
        <circle cx="${X(units).toFixed(1)}" cy="${zero.toFixed(1)}" r="3.6" fill="#0b6b4a" stroke="#fffdf7" stroke-width="1.6"/>
-       <text x="${X(units).toFixed(1)}" y="${(zero - 12).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#0b6b4a">${fmt0(units)}</text>`
+       <text x="${X(units).toFixed(1)}" y="${(zero - 11).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#0b6b4a">${fmt0(units)}</text>`
     : '';
 
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="خط المكسب والخسارة مع عدد الوحدات">
