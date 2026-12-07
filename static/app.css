@@ -326,3 +326,14 @@ body{
 .bklines .ln{flex:1 1 auto;font-weight:500}
 .bklines .lq{font-size:10.5px;color:var(--muted)}
 .bklines .lc{font-weight:700}
+
+/* ---- كود المتجر والمزامنة ---- */
+.syncrow{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:8px 0 0;font-size:10px;
+  color:var(--muted);line-height:1.7}
+.syncrow b{font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:10px;letter-spacing:.4px;
+  color:var(--ink2);direction:ltr}
+.sdot{width:6px;height:6px;border-radius:99px;background:var(--muted);display:inline-block;flex:0 0 auto}
+.sdot.on{background:var(--green)}
+.sdot.busy{background:#c08a2a}
+.sdot.off{background:var(--red)}
+.bk2 .ex{font-style:normal;font-size:9px;color:#8a6a2f;background:#f6ecd6;border-radius:99px;padding:0 5px}

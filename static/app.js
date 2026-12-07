@@ -150,6 +150,7 @@ function writeHash(n) {
   if (n.inclusive == 1) h += '&inc=1';
   if (n.share > 0) h += '&s=' + n.share + '&cm=' + n.commission + '&fe=' + n.fees;
   if (st.dish) h += '&dh=' + encodeURIComponent(st.dish);
+  if (SHOP) h += '&k=' + SHOP;
   if (location.hash !== h) history.replaceState(null, '', h);
 }
 
@@ -594,6 +595,8 @@ function applySheet() {
 document.addEventListener('click', e => {
   const door = e.target.closest('#openDish');
   if (door) { openDish(); return; }
+  const cp = e.target.closest('#copyLink');
+  if (cp) { copyShopLink(cp); return; }
   const ob = e.target.closest('#openBook');
   if (ob) { openBook(sheetKind === 'dish' ? 'dish' : 'vcost'); return; }
   const pickDish = e.target.closest('[data-pick-dish]');
@@ -753,12 +756,12 @@ document.addEventListener('input', e => {
   const pr = e.target.closest('[data-price]');
   if (pr) {
     const it = itemById(pr.dataset.price);
-    if (it) { it.price = Math.max(0, parseNum(pr.value)); it.at = today(); afterPriceEdit(); }
+    if (it) { it.price = Math.max(0, parseNum(pr.value)); it.at = today(); delete it.ex; afterPriceEdit(); }
   }
   const ws = e.target.closest('[data-waste]');
   if (ws) {
     const it = itemById(ws.dataset.waste);
-    if (it) { it.waste = Math.min(0.9, Math.max(0, parseNum(ws.value) / 100)); it.at = today(); afterPriceEdit(); }
+    if (it) { it.waste = Math.min(0.9, Math.max(0, parseNum(ws.value) / 100)); it.at = today(); delete it.ex; afterPriceEdit(); }
   }
   const bd = e.target.closest('[data-bd]');
   if (bd && sheetKind) {
@@ -839,7 +842,7 @@ function dayName(iso) {
   return d.toLocaleDateString('ar-EG', {day: 'numeric', month: 'long'});
 }
 
-let BK = {items: [], dishes: [], chg: [], prev: {}};
+let BK = {items: [], dishes: [], chg: [], prev: {}, ts: 0};
 
 function bookInit() {
   let raw = null;
@@ -851,19 +854,31 @@ function bookInit() {
         BK.items = o.items.filter(x => x && x.id && x.name);
         BK.dishes = Array.isArray(o.dishes) ? o.dishes : [];
         BK.chg = Array.isArray(o.chg) ? o.chg : [];
+        BK.ts = Number(o.ts) || 0;
+        BK.touched = true;
       }
     } catch (e) { BK.items = []; }
   }
   if (!BK.items.length) {
     BK.items = SEED.map(([name, unit, price, waste]) =>
-      ({id: uid('i'), name: name, unit: unit, price: price, waste: waste, at: today()}));
-    bookSave();
+      ({id: uid('i'), name: name, unit: unit, price: price, waste: waste, at: today(), ex: 1}));
+    BK.touched = false;
+    BK.ts = Date.now();
+    bookSaveLocal();
   }
   BK.prev = {};
   BK.dishes.forEach(d => { BK.prev[d.id] = costOf(d).total; });
 }
 function bookSave() {
-  try { localStorage.setItem(BK_KEY, JSON.stringify({items: BK.items, dishes: BK.dishes, chg: BK.chg})); }
+  // أي حفظ جاي من تعديل المستخدم: الكتاب بقى «مالكش» ومينفعش يتمسح بكتالوج قديم
+  BK.touched = true;
+  BK.ts = Date.now();
+  bookSaveLocal();
+  shopPush();
+}
+// نفس الكتابة من غير رفع، عشان السحب من السحابة ميعملش صدى
+function bookSaveLocal() {
+  try { localStorage.setItem(BK_KEY, JSON.stringify({items: BK.items, dishes: BK.dishes, chg: BK.chg, ts: BK.ts || 0})); }
   catch (e) { /* التخزين مقفول: الصفحة بتشتغل، بس مفيش حفظ */ }
 }
 const itemById = id => BK.items.find(x => x.id === id);
@@ -1209,10 +1224,13 @@ function paintBook() {
   $('sheetBack').hidden = true;
   ok.classList.remove('ghost');
   title.textContent = 'كتالوج الأسعار';
-  sub.textContent = 'سعر كل خامة وآخر مرة عدّلته. غيّر سعر خامة، وكل طبق فيها بيتغير معاه.';
+  sub.textContent = 'سعر كل خامة وآخر مرة عدّلته. غيّر سعر خامة، وكل طبق فيها بيتغير معاه. اللي مكتوب جنبه «مثال» سعر مبدئي، وأول ما تعدّله العلامة بتشيل.';
   body.innerHTML =
     '<div class="addbox"><input id="bkIn" placeholder="اكتب: فراخ ١٢٠" autocomplete="off" inputmode="text">' +
     '<button type="button" id="bkAdd">ضيف</button></div>' +
+    '<p class="syncrow"><span class="sdot" id="sdot"></span><span id="syncTxt">الكتالوج على السحابة</span> · ' +
+    'كود المتجر <b>' + shopCode(SHOP) + '</b> ' +
+    '<button class="linkbtn" type="button" id="copyLink">انسخ رابط المتجر</button></p>' +
     '<div id="chgBanner">' + chgHTML() + '</div>' +
     '<ul class="bklist">' + BK.items.map(it =>
       '<li data-item="' + it.id + '">' +
@@ -1221,11 +1239,13 @@ function paintBook() {
       '<button class="x" type="button" data-delitem="' + it.id + '" aria-label="شيل الخامة">✕</button></div>' +
       '<div class="bk2"><i>فاقد</i><input data-waste="' + it.id + '" inputmode="decimal" value="' +
       toAr(nf0.format(Math.round((Number(it.waste) || 0) * 100))) + '"><i>٪</i>' +
+      (it.ex ? '<span class="ex">مثال</span>' : '') +
       '<span class="upd">آخر تحديث ' + dayName(it.at) + '</span></div>' +
       '</li>').join('') + '</ul>' +
     '<p class="sheet-note">الفاقد هو اللي بيفقد من الخامة في التنضيف والتقطيع. كيلو مشترى مش كيلو مقدّم.</p>';
   ok.textContent = 'تم';
   ok.classList.add('ghost');
+  paintSync();
 }
 
 function chgHTML() {
@@ -1281,7 +1301,8 @@ function doorHTML() {
   if (!d) {
     return '<div class="door"><button type="button" class="doorbtn" id="openDish">' +
       'مش عارف تكلفة الطبق؟ احسبها من الخامات <span>←</span></button>' +
-      '<p class="doorline">الخامات بسعرها وكميتها، والتكلفة تطلع لوحدها.</p></div>';
+      '<p class="doorline">الخامات بسعرها وكميتها، والتكلفة تطلع لوحدها. ' +
+      '<button type="button" class="linkbtn" id="openBook">كتالوج الأسعار</button></p></div>';
   }
   const c = costOf(d);
   return '<div class="door on"><button type="button" class="doorbtn" id="openDish">وصفة ' + esc(d.name) +
@@ -1290,8 +1311,133 @@ function doorHTML() {
     '<button type="button" class="linkbtn" id="openBook">كتالوج الأسعار</button></p></div>';
 }
 
+// التشغيل في آخر الملف، بعد ما كل حاجة تتعرف
+
+// ================= كود المتجر والمزامنة =================
+// مفيش حساب ولا كلمة سر: أول ما الصفحة تفتح، المتصفح بيولّد كود متجر عشوائي
+// (٢٠ حرف) وبيتشال في الرابط وفي الجهاز. الكود ده هو اللي بيفصل متجر عن متجر،
+// وهو نفسه اللي بيخلي الكتالوج يتبع صاحبه على أي جهاز يفتح منه نفس الرابط.
+const SHOP_LS = 'nuqta.shop.key';
+let SHOP = '';
+let syncState = 'idle';
+let pushTimer = null;
+
+function shopKeyGen() {
+  const A = 'abcdefghijkmnopqrstuvwxyz23456789';
+  let out = '';
+  try {
+    const buf = new Uint8Array(20);
+    crypto.getRandomValues(buf);
+    for (let i = 0; i < buf.length; i++) out += A[buf[i] % A.length];
+  } catch (e) {
+    for (let i = 0; i < 20; i++) out += A[Math.floor(Math.random() * A.length)];
+  }
+  return out;
+}
+function shopCode(k) { return (String(k).match(/.{1,4}/g) || []).join('-').toUpperCase(); }
+
+function shopInit() {
+  const m = location.hash.match(/[#&]k=([A-Za-z0-9_-]{12,64})/);
+  let saved = '';
+  try { saved = localStorage.getItem(SHOP_LS) || ''; } catch (e) { saved = ''; }
+  if (m) SHOP = m[1];
+  else if (saved) SHOP = saved;
+  else SHOP = shopKeyGen();
+  try { localStorage.setItem(SHOP_LS, SHOP); } catch (e) { /* مش مشكلة */ }
+}
+
+function shopPush() {
+  if (!SHOP) return;
+  clearTimeout(pushTimer);
+  syncState = 'saving';
+  paintSync();
+  pushTimer = setTimeout(() => {
+    const doc = JSON.stringify({items: BK.items, dishes: BK.dishes, chg: BK.chg, ts: BK.ts || Date.now()});
+    fetch('/api/shop', {
+      method: 'POST', headers: {'content-type': 'application/json'},
+      body: JSON.stringify({k: SHOP, doc: doc})
+    }).then(r => r.json())
+      .then(d => { syncState = d && d.ok ? 'saved' : 'offline'; paintSync(); })
+      .catch(() => { syncState = 'offline'; paintSync(); });
+  }, 800);
+}
+
+// السحب: لو اللي على السيرفر أحدث من اللي على الجهاز، السيرفر بيكسب
+function shopPull() {
+  if (!SHOP) return Promise.resolve(false);
+  return fetch('/api/shop?k=' + encodeURIComponent(SHOP))
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (!d || !d.found || !d.doc) return false;
+      let remote = null;
+      try { remote = JSON.parse(d.doc); } catch (e) { return false; }
+      if (!remote || !Array.isArray(remote.items) || !remote.items.length) return false;
+      const rts = Number(remote.ts) || 0;
+      const lts = Number(BK.ts) || 0;
+      // كتالوج لسه زي ما اتولد (مفيش فيه شغل من المستخدم) بياخد اللي على السيرفر
+      // مهما كان تاريخه؛ وغير كده الأحدث بيكسب.
+      if (BK.touched && rts <= lts) return false;
+      BK.items = remote.items;
+      BK.dishes = Array.isArray(remote.dishes) ? remote.dishes : [];
+      BK.chg = Array.isArray(remote.chg) ? remote.chg : [];
+      BK.ts = rts;
+      BK.touched = true;
+      BK.prev = {};
+      BK.dishes.forEach(x => { BK.prev[x.id] = costOf(x).total; });
+      bookSaveLocal();
+      return true;
+    })
+    .catch(() => false);
+}
+
+function shopBoot() {
+  shopPull().then(changed => {
+    if (changed) {
+      syncState = 'saved';
+      if (st.dish) syncDish();
+      syncCostHint();
+      if (sheetKind === 'book') paintBook();
+      if (last) render(last);
+    } else {
+      shopPush();
+    }
+    paintSync();
+  });
+}
+
+function paintSync() {
+  const t = $('syncTxt'), d = $('sdot');
+  if (!t || !d) return;
+  d.className = 'sdot ' + (syncState === 'offline' ? 'off' : (syncState === 'saving' ? 'busy' : 'on'));
+  t.textContent = syncState === 'offline'
+    ? 'مش متصل دلوقتي، والكتالوج محفوظ على الجهاز'
+    : (syncState === 'saving' ? 'بيتحفظ على السحابة…' : 'الكتالوج على السحابة');
+}
+
+function copyShopLink(btn) {
+  const url = location.href;
+  const done = () => { if (btn) { btn.textContent = 'اتنسخ'; setTimeout(() => { btn.textContent = 'انسخ رابط المتجر'; }, 1600); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => fallbackCopy(url, done));
+  } else {
+    fallbackCopy(url, done);
+  }
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { /* مش مشكلة */ }
+  document.body.removeChild(ta);
+}
+
 // ---- التشغيل ----
+shopInit();
 bookInit();
 if (st.dish) syncDish();
 applyMode();
 run();
+shopBoot();
