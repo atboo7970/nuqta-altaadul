@@ -2,8 +2,8 @@
 # خدمة واحدة: مداد بينزّل من الريبو الرسمي بنسخة مثبّتة ومتحقَّق منها بالـ sha256.
 FROM debian:bookworm-slim
 
-ARG MIDAD_VERSION=0.5.1
-ARG MIDAD_SHA256=3601cb8b4dfb20e20bdaf6f312b5563a00457371fa8997e1fe29b8b4721caf73
+ARG MIDAD_VERSION=0.6.0
+ARG MIDAD_SHA256=27953e2486d6876f293a23e588514857e7ef412dbb86c353d1c3b7c82b02fb10
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl socat libsqlite3-0 \

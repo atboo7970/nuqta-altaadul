@@ -4,7 +4,7 @@
 وتكلفتها عليك، فتعرف كام وحدة لازم تبيعها عشان تغطي مصاريفك، وإيه اللي يحصل
 للرقم لو سعر أو تكلفة اتحركت ١٠٪.
 
-مكتوبة بلغة **مداد** (midad 0.5.0): الملفات نفسها هي الكود والتوثيق، وكل الحساب
+مكتوبة بلغة **مداد** (midad 0.6.0): الملفات نفسها هي الكود والتوثيق، وكل الحساب
 في `lib/calc.md`.
 
 ## المعادلة
@@ -50,13 +50,14 @@ docker build -t nuqta .
 docker run -p 8080:8080 nuqta
 ```
 
-الصورة بتنزّل نسخة مداد 0.5.0 من الريبو الرسمي وتتحقق من الـ sha256 قبل ما
-تشغّل. مفيش قاعدة بيانات: الحاسبة مش بتحفظ حاجة، فمفيش volume.
+الصورة بتنزّل نسخة مداد 0.6.0 من الريبو الرسمي وتتحقق من الـ sha256 قبل ما
+تشغّل. الحاسبة نفسها مش بتحفظ حاجة، لكن كتالوج الأسعار والوصفات بيتحفظوا في
+قاعدة SQLite على volume عند `/data` (المفتاح كود المتجر، ومفيش حسابات).
 
 ## English
 
 Break-even calculator for a small business, written in [midad](https://midad.dev)
-0.5.0. Enter monthly fixed costs, unit price and unit variable cost; it returns the
+0.6.0. Enter monthly fixed costs, unit price and unit variable cost; it returns the
 break-even units (rounded up), the revenue at that point, the per-unit margin, and
 how the number moves when a cost changes by 10%. Arabic RTL UI, mobile first, all
 arithmetic in `lib/calc.md`, 20 hand-checked cases in `tests/checks.md`.
