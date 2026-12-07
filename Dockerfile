@@ -6,7 +6,7 @@ ARG MIDAD_VERSION=0.5.1
 ARG MIDAD_SHA256=3601cb8b4dfb20e20bdaf6f312b5563a00457371fa8997e1fe29b8b4721caf73
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl socat \
+ && apt-get install -y --no-install-recommends ca-certificates curl socat libsqlite3-0 \
  && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \

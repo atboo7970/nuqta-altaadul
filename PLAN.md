@@ -88,7 +88,8 @@
   الكود بالظبط، فمفيش طريقة توصل لكتالوج متجر تاني من غير كوده.
 - **السيرفر**: `lib/shop.md` + `POST/GET /api/shop`، التخزين في قاعدة مداد
   (`db.open`) على مسار `/data/shop.db` (volume على Railway). الجدول واحد:
-  `shop(k text primary key, doc text, ts integer)`.
+  `shop(k text primary key, doc text, ts integer)`. مكتبة SQLite نفسها
+  (`libsqlite3-0`) متسطّبة في `Dockerfile`، مش في صورة مداد.
 - **الدمج**: الكتاب كله بيتكتب مرة واحدة (last write wins) بتاريخه. المتصفح
   بيسحب عند الفتح: لو اللي على السيرفر أحدث بيكسب، إلا لو الكتالوج المحلي لسه
   زي ما اتولد (`BK.touched == false`) فالسيرفر بيكسب مهما كان تاريخه — ده اللي
