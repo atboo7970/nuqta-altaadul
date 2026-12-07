@@ -40,7 +40,10 @@ let disc = calc.fnum(body, "discount");
 let inclusive = calc.fnum(body, "inclusive");
 let target = calc.fnum(body, "target");
 let current = calc.fnum(body, "current");
-return respond(200, calc.compute_full(fixed, price, vcost, vat, int(inclusive), disc, target, current));
+let share = calc.fnum(body, "share");
+let comm = calc.fnum(body, "commission");
+let fees = calc.fnum(body, "fees");
+return respond(200, calc.compute_full(fixed, price, vcost, vat, int(inclusive), disc, target, current, share, comm, fees));
 ```
 
 ```route:GET /api/calc
@@ -56,5 +59,8 @@ let disc = calc.fnum(query, "discount");
 let inclusive = calc.fnum(query, "inclusive");
 let target = calc.fnum(query, "target");
 let current = calc.fnum(query, "current");
-return respond(200, calc.compute_full(fixed, price, vcost, vat, int(inclusive), disc, target, current));
+let share = calc.fnum(query, "share");
+let comm = calc.fnum(query, "commission");
+let fees = calc.fnum(query, "fees");
+return respond(200, calc.compute_full(fixed, price, vcost, vat, int(inclusive), disc, target, current, share, comm, fees));
 ```

@@ -189,6 +189,29 @@ function net_of(price: float, vat: float, inclusive: number, disc: float): float
 ```
 
 ```fn
+function units_from_margin(fixed: float, margin: float): number {
+  if (margin <= 0.0) {
+    return -1;
+  }
+  let raw = fixed / margin;
+  if (raw <= 0.0) {
+    return 0;
+  }
+  return ceil_int(raw);
+}
+```
+
+```fn
+function row2(key: string, fixed: float, netx: float, vcostx: float, share: float, comm: float, paidx: float): map {
+  let m = round2(netx - vcostx - share * comm * paidx);
+  let r = {};
+  put(r, "key", key);
+  put(r, "units", units_from_margin(fixed, m));
+  return r;
+}
+```
+
+```fn
 function round2(x: float): float {
   // الجنيه بيتقسم ١٠٠ قرش، فبنقفل على قرشين قبل أي قسمة.
   // من غير كده ١١٤ ÷ ١٫١٤ بتطلع ٩٩٫٩٩٩٩٩٩٩٩٩٩٩٩٩٩٩٩ وبتزوّد وحدة في التعادل.
@@ -202,7 +225,7 @@ function round2(x: float): float {
 ```
 
 ```fn
-function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: float, inclusive: number, disc: float, target: float, current: float): map {
+function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: float, inclusive: number, disc: float, target: float, current: float, share_in: float, comm_in: float, fees_in: float): map {
   let fixed = fixed_in;
   if (fixed < 0.0) {
     fixed = 0.0;
@@ -215,10 +238,40 @@ function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: fl
   if (vcost < 0.0) {
     vcost = 0.0;
   }
+  // الإجمالي اللي العميل بيدفعه بعد الخصم، والصافي بعد ما نشيل الضريبة منه.
+  let d = disc;
+  if (d < 0.0) {
+    d = 0.0;
+  }
+  if (d > 0.95) {
+    d = 0.95;
+  }
+  let paid = round2(gross * (1.0 - d));
   let net = round2(net_of(gross, vat, inclusive, disc));
   if (net < 0.0) {
     net = 0.0;
   }
+  // نصيب تطبيقات التوصيل من البيع، والعمولة اللي بتاخدها من إجمالي الفاتورة.
+  let share = share_in;
+  if (share < 0.0) {
+    share = 0.0;
+  }
+  if (share > 1.0) {
+    share = 1.0;
+  }
+  let fees = fees_in;
+  if (fees < 0.0) {
+    fees = 0.0;
+  }
+  // إجمالي اللي التطبيق بياخده: العمولة + أي مصاريف تانية (تسويق، اشتراك).
+  let take = comm_in + fees;
+  if (take < 0.0) {
+    take = 0.0;
+  }
+  if (take > 0.95) {
+    take = 0.95;
+  }
+  let comm = take;
 
   let out = {};
   put(out, "fixed", fixed);
@@ -228,7 +281,29 @@ function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: fl
   put(out, "vat", vat);
   put(out, "inclusive", inclusive);
   put(out, "discount", disc);
-  let margin = round2(net - vcost);
+  put(out, "paid", paid);
+  put(out, "app_share", share);
+  put(out, "commission", comm_in);
+  put(out, "fees", fees);
+  put(out, "take", take);
+  // سعر المنيو على التطبيق اللي بيسيب نفس هامش المحل:
+  // السعر × (١ − نسبة التطبيق) = الصافي، فالسعر = الصافي ÷ (١ − النسبة).
+  // والزيادة المطلوبة = النسبة ÷ (١ − النسبة)، مش النسبة نفسها.
+  let app_price = net;
+  let app_markup = 0.0;
+  if (take > 0.0) {
+    let denom = 1.0 - take;
+    app_price = round2(net / denom);
+    app_markup = take / denom * 100.0;
+  }
+  put(out, "app_price", app_price);
+  put(out, "app_markup_pct", app_markup);
+  // الهامش في المحل، والهامش عبر التطبيق، والهامش المختلط بينهم.
+  let inshop = round2(net - vcost);
+  let app = round2(net - vcost - comm * paid);
+  let margin = round2(net - vcost - share * comm * paid);
+  put(out, "margin_inshop", inshop);
+  put(out, "margin_app", app);
   put(out, "margin", margin);
 
   if (net <= 0.0) {
@@ -246,7 +321,7 @@ function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: fl
     return out;
   }
 
-  let units = units_for(fixed, net, vcost);
+  let units = units_from_margin(fixed, margin);
   put(out, "units", units);
   if (units == 0) {
     put(out, "status", "zero_fixed");
@@ -262,8 +337,9 @@ function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: fl
   // الهدف: كام وحدة لو عايز يطلع بمكسب صافي معيّن بعد ما يغطي مصاريفه
   if (target > 0.0) {
     put(out, "target", pounds(target));
-    put(out, "units_for_target", units_for(fixed + target, net, vcost));
-    put(out, "extra_units", units_for(fixed + target, net, vcost) - units);
+    let ut = units_from_margin(fixed + target, margin);
+    put(out, "units_for_target", ut);
+    put(out, "extra_units", ut - units);
   } else {
     put(out, "target", 0);
     put(out, "units_for_target", -1);
@@ -288,12 +364,12 @@ function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: fl
   }
 
   let scen = [];
-  push(scen, row("price_up", fixed, net * 1.1, vcost));
-  push(scen, row("price_down", fixed, net * 0.9, vcost));
-  push(scen, row("vcost_up", fixed, net, vcost * 1.1));
-  push(scen, row("vcost_down", fixed, net, vcost * 0.9));
-  push(scen, row("fixed_up", fixed * 1.1, net, vcost));
-  push(scen, row("fixed_down", fixed * 0.9, net, vcost));
+  push(scen, row2("price_up", fixed, net * 1.1, vcost, share, comm, paid * 1.1));
+  push(scen, row2("price_down", fixed, net * 0.9, vcost, share, comm, paid * 0.9));
+  push(scen, row2("vcost_up", fixed, net, vcost * 1.1, share, comm, paid));
+  push(scen, row2("vcost_down", fixed, net, vcost * 0.9, share, comm, paid));
+  push(scen, row2("fixed_up", fixed * 1.1, net, vcost, share, comm, paid));
+  push(scen, row2("fixed_down", fixed * 0.9, net, vcost, share, comm, paid));
   put(out, "scenarios", scen);
   return out;
 }

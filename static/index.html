@@ -38,16 +38,20 @@
   <section class="card nums" aria-label="أرقامك">
     <div class="card-head">
       <h2 class="card-title">أرقامك في الشهر</h2>
-      <div class="modes" id="modes" role="group" aria-label="طريقة الحساب">
-        <button type="button" data-mode="one" class="on">منتج واحد</button>
-        <button type="button" data-mode="avg">متوسط</button>
+      <div class="head-tools">
+        <button class="mixbtn" id="mixBtn" type="button" aria-label="قنوات البيع" hidden>توصيل</button>
+        <button class="taxbtn" id="taxBtn" type="button" aria-label="الضريبة والخصم">٪</button>
+        <div class="modes" id="modes" role="group" aria-label="طريقة الحساب">
+          <button type="button" data-mode="one" class="on">منتج واحد</button>
+          <button type="button" data-mode="avg">متوسط</button>
+        </div>
       </div>
     </div>
 
     <div class="row">
       <div class="rlabel">
-        <b>التكاليف الثابتة</b>
-        <i>إيجار، مرتبات، كهربا، نت</i>
+        <b>التكاليف الثابتة<button class="det" type="button" data-det="fixed">تفصيل</button></b>
+        <i id="hintFixed">إيجار، مرتبات، كهربا، نت</i>
       </div>
       <div class="rinput">
         <input id="fixed" type="text" inputmode="decimal" autocomplete="off" value="30000" aria-label="التكاليف الثابتة في الشهر">
@@ -68,7 +72,7 @@
 
     <div class="row">
       <div class="rlabel">
-        <b id="lblCost">تكلفة الوحدة</b>
+        <b id="lblCost">تكلفة الوحدة<button class="det" type="button" data-det="vcost">تفصيل</button></b>
         <i id="hintCost">اللي دفعته انت فيها</i>
       </div>
       <div class="rinput">
@@ -88,7 +92,10 @@
       <div class="stat"><span class="k">نسبة الهامش</span><span class="v" id="marginPct">—</span></div>
     </div>
     <div class="hero-foot" id="heroFoot"></div>
+    <button class="goal" id="goalBtn" type="button"></button>
   </section>
+
+  <button class="nowbar" id="nowBtn" type="button"></button>
 
   <section class="card">
     <div class="card-head">
@@ -105,12 +112,27 @@
   <section class="card">
     <div class="card-head">
       <h2 class="card-title">لو رقم اتحرك ١٠٪</h2>
-      <span class="hint">نفس المصاريف</span>
+      <span class="hint" id="taxChip"></span>
     </div>
     <ul class="scen" id="scen"></ul>
   </section>
 
 </div>
+
+<div class="sheetwrap" id="sheetWrap" hidden>
+  <div class="sheetback" data-close="1"></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grip"></div>
+    <div class="sheet-head">
+      <h2 id="sheetTitle">—</h2>
+      <button class="sheet-x" type="button" data-close="1" aria-label="قفل">✕</button>
+    </div>
+    <p class="sheet-sub" id="sheetSub"></p>
+    <div class="sheet-body" id="sheetBody"></div>
+    <button class="sheet-ok" id="sheetOk" type="button">تم</button>
+  </section>
+</div>
+
 <script src="/app.js"></script>
 </body>
 </html>
