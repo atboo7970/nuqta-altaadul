@@ -102,7 +102,7 @@ function readHash() {
 }
 
 function setHero(state, label, big, unit, line, foot) {
-  hero.classList.toggle('loss', state === 'loss');
+  if (hero) hero.classList.toggle('loss', state === 'loss');
   $('heroLabel').textContent = label;
   $('units').textContent = big;
   $('heroUnit').textContent = unit;
