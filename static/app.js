@@ -926,7 +926,8 @@ function qtyText(it, qty) {
 function boughtText(it, qty) {
   const w = Math.min(0.9, Math.max(0, Number(it.waste) || 0));
   if (w <= 0) return '';
-  return qtyText(it, (Number(qty) || 0) / (1 - w)) + ' مشترى';
+  // «بيتشرى» أول الكلام عشان السطر ما يتقريش ككمية تانية جنب كمية الطبق
+  return 'بيتشرى ' + qtyText(it, (Number(qty) || 0) / (1 - w));
 }
 function dishById(id) { return BK.dishes.find(d => d.id === id); }
 
