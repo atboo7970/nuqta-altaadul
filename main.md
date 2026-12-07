@@ -35,7 +35,12 @@ if (type_of(body) != "map") {
 let fixed = calc.fnum(body, "fixed");
 let price = calc.fnum(body, "price");
 let vcost = calc.fnum(body, "vcost");
-return respond(200, calc.compute(fixed, price, vcost));
+let vat = calc.fnum(body, "vat");
+let disc = calc.fnum(body, "discount");
+let inclusive = calc.fnum(body, "inclusive");
+let target = calc.fnum(body, "target");
+let current = calc.fnum(body, "current");
+return respond(200, calc.compute_full(fixed, price, vcost, vat, int(inclusive), disc, target, current));
 ```
 
 ```route:GET /api/calc
@@ -46,5 +51,10 @@ if (type_of(query) != "map") {
 let fixed = calc.fnum(query, "fixed");
 let price = calc.fnum(query, "price");
 let vcost = calc.fnum(query, "vcost");
-return respond(200, calc.compute(fixed, price, vcost));
+let vat = calc.fnum(query, "vat");
+let disc = calc.fnum(query, "discount");
+let inclusive = calc.fnum(query, "inclusive");
+let target = calc.fnum(query, "target");
+let current = calc.fnum(query, "current");
+return respond(200, calc.compute_full(fixed, price, vcost, vat, int(inclusive), disc, target, current));
 ```

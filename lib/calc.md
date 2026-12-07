@@ -159,3 +159,142 @@ function compute(fixed_in: float, price_in: float, vcost_in: float): map {
   return out;
 }
 ```
+
+```fn
+function net_of(price: float, vat: float, inclusive: number, disc: float): float {
+  // الضريبة والخصم بيتحسبوا على السعر الإجمالي اللي العميل بيدفعه.
+  // لو السعر شامل الضريبة، الصافي = الإجمالي ÷ (١ + نسبة الضريبة).
+  // الخصم بينزّل الإجمالي الأول، وبعدين بنشيل الضريبة منه.
+  let d = disc;
+  if (d < 0.0) {
+    d = 0.0;
+  }
+  if (d > 0.95) {
+    d = 0.95;
+  }
+  let gross = price * (1.0 - d);
+  if (inclusive == 1) {
+    let v = vat;
+    if (v < 0.0) {
+      v = 0.0;
+    }
+    let denom = 1.0 + v;
+    if (denom <= 0.0) {
+      return gross;
+    }
+    return gross / denom;
+  }
+  return gross;
+}
+```
+
+```fn
+function round2(x: float): float {
+  // الجنيه بيتقسم ١٠٠ قرش، فبنقفل على قرشين قبل أي قسمة.
+  // من غير كده ١١٤ ÷ ١٫١٤ بتطلع ٩٩٫٩٩٩٩٩٩٩٩٩٩٩٩٩٩٩٩ وبتزوّد وحدة في التعادل.
+  let scaled = x * 100.0;
+  let n = int(scaled + 0.5);
+  if (scaled < 0.0) {
+    n = 0 - int((0.0 - scaled) + 0.5);
+  }
+  return float(n) / 100.0;
+}
+```
+
+```fn
+function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: float, inclusive: number, disc: float, target: float, current: float): map {
+  let fixed = fixed_in;
+  if (fixed < 0.0) {
+    fixed = 0.0;
+  }
+  let gross = price_in;
+  if (gross < 0.0) {
+    gross = 0.0;
+  }
+  let vcost = vcost_in;
+  if (vcost < 0.0) {
+    vcost = 0.0;
+  }
+  let net = round2(net_of(gross, vat, inclusive, disc));
+  if (net < 0.0) {
+    net = 0.0;
+  }
+
+  let out = {};
+  put(out, "fixed", fixed);
+  put(out, "price", gross);
+  put(out, "net_price", net);
+  put(out, "vcost", vcost);
+  put(out, "vat", vat);
+  put(out, "inclusive", inclusive);
+  put(out, "discount", disc);
+  let margin = round2(net - vcost);
+  put(out, "margin", margin);
+
+  if (net <= 0.0) {
+    put(out, "status", "no_price");
+    put(out, "units", -1);
+    return out;
+  }
+
+  if (margin <= 0.0) {
+    put(out, "status", "no_margin");
+    put(out, "units", -1);
+    put(out, "loss_per_unit", pounds(0.0 - margin));
+    put(out, "min_price", pounds(vcost + 1.0));
+    put(out, "margin_pct", margin / net * 100.0);
+    return out;
+  }
+
+  let units = units_for(fixed, net, vcost);
+  put(out, "units", units);
+  if (units == 0) {
+    put(out, "status", "zero_fixed");
+  } else {
+    put(out, "status", "ok");
+  }
+  put(out, "revenue", pounds(float(units) * net));
+  put(out, "margin_pct", margin / net * 100.0);
+  put(out, "per_day", ceil_int(float(units) / 30.0));
+  put(out, "per_week", ceil_int(float(units) / 4.0));
+  put(out, "profit_at_units", pounds(float(units) * margin - fixed));
+
+  // الهدف: كام وحدة لو عايز يطلع بمكسب صافي معيّن بعد ما يغطي مصاريفه
+  if (target > 0.0) {
+    put(out, "target", pounds(target));
+    put(out, "units_for_target", units_for(fixed + target, net, vcost));
+    put(out, "extra_units", units_for(fixed + target, net, vcost) - units);
+  } else {
+    put(out, "target", 0);
+    put(out, "units_for_target", -1);
+    put(out, "extra_units", 0);
+  }
+
+  // واقف فين دلوقتي: بتبيع كام وحدة في الشهر فعلاً
+  if (current > 0.0) {
+    put(out, "current", pounds(current));
+    put(out, "current_profit", pounds(current * margin - fixed));
+    put(out, "gap_units", pounds(current) - units);
+    let safe = 0.0;
+    if (units > 0) {
+      safe = (current - float(units)) / float(units) * 100.0;
+    }
+    put(out, "safety_pct", safe);
+  } else {
+    put(out, "current", 0);
+    put(out, "current_profit", 0);
+    put(out, "gap_units", 0);
+    put(out, "safety_pct", 0.0);
+  }
+
+  let scen = [];
+  push(scen, row("price_up", fixed, net * 1.1, vcost));
+  push(scen, row("price_down", fixed, net * 0.9, vcost));
+  push(scen, row("vcost_up", fixed, net, vcost * 1.1));
+  push(scen, row("vcost_down", fixed, net, vcost * 0.9));
+  push(scen, row("fixed_up", fixed * 1.1, net, vcost));
+  push(scen, row("fixed_down", fixed * 0.9, net, vcost));
+  put(out, "scenarios", scen);
+  return out;
+}
+```
