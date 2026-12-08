@@ -339,7 +339,7 @@ body{
 .bk2 .ex{font-style:normal;font-size:9px;color:#8a6a2f;background:#f6ecd6;border-radius:99px;padding:0 5px}
 
 /* قنوات البيع: كل قناة بنصيبها وعمولتها، والصافي بعد العمولة */
-.chan{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 8px;background:#fffdf7}
+.chan{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:0 0 7px;background:#fffdf7}
 .chan-t{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .chan-t b{font-size:13px;font-weight:700}
 .chan-t i{font-style:normal;font-size:10.5px;color:var(--muted)}
@@ -348,8 +348,13 @@ body{
 .ci span{font-size:10.5px;color:var(--muted);white-space:nowrap}
 .ci input{width:100%;min-width:0;text-align:center;font:inherit;font-size:15px;font-weight:600;
   border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 6px;color:var(--ink)}
-.chan-sum{margin-top:6px;font-size:11px;line-height:1.5;color:#6b5f52;font-variant-numeric:tabular-nums}
-.mixsum{margin-top:10px;padding:9px 11px;border-radius:12px;background:var(--ink);color:#fdfaf2;
+.chan-sum{margin-top:5px;font-size:10.5px;line-height:1.45;color:#6b5f52;font-variant-numeric:tabular-nums}
+.mixsum{margin-top:8px;padding:8px 11px;border-radius:12px;background:var(--ink);color:#fdfaf2;
   font-size:11.5px;line-height:1.65;font-variant-numeric:tabular-nums}
 .mixsum b{color:var(--mint)}
 .ext{font-style:normal;color:#b4692b;font-weight:700}
+
+/* إعدادات القنوات: أساس العمولة، وتعادل كل قناة */
+.basebox{margin:6px 0 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.basebox>span{font-size:11px;color:var(--muted);white-space:nowrap}
+.basebox .sheet-chips{margin:0}

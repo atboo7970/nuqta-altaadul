@@ -502,14 +502,23 @@ function clamp_rate(x: float): float {
 ```
 
 ```fn
-function chan_row(key: string, share: float, rate: float, paid: float, net: float): map {
+function chan_row(key: string, share: float, rate: float, base_amt: float, net: float, vcost: float, fixed: float): map {
   let r = {};
   put(r, "key", key);
   put(r, "share", share);
   put(r, "rate", rate);
   // نصيب القناة من العمولة على فاتورة واحدة
-  put(r, "comm", round2(share * rate * paid));
-  put(r, "net", round2(net - rate * paid));
+  put(r, "comm", round2(share * rate * base_amt));
+  let solo_net = round2(net - rate * base_amt);
+  put(r, "net", solo_net);
+  // التعادل لو الفواتير كلها على القناة دي لوحدها
+  let solo_margin = round2(solo_net - vcost);
+  put(r, "margin_solo", solo_margin);
+  if (solo_margin > 0.0) {
+    put(r, "units_solo", units_from_margin(fixed, solo_margin));
+  } else {
+    put(r, "units_solo", -1);
+  }
   let menu = net;
   let mark = 0.0;
   if (rate > 0.0) {
@@ -524,7 +533,7 @@ function chan_row(key: string, share: float, rate: float, paid: float, net: floa
 ```
 
 ```fn
-function compute_mix(fixed: float, price: float, vcost: float, vat: float, inclusive: number, disc: float, target: float, current: float, s_shop_in: float, c_shop_in: float, s_app_in: float, c_app_in: float, s_corp_in: float, c_corp_in: float, fees_in: float): map {
+function compute_mix(fixed: float, price: float, vcost: float, vat: float, inclusive: number, disc: float, target: float, current: float, s_shop_in: float, c_shop_in: float, s_app_in: float, c_app_in: float, s_corp_in: float, c_corp_in: float, fees_in: float, base_mode: number, per_chan: number): map {
   let s_shop = clamp_share(s_shop_in);
   let s_app = clamp_share(s_app_in);
   let s_corp = clamp_share(s_corp_in);
@@ -549,16 +558,37 @@ function compute_mix(fixed: float, price: float, vcost: float, vat: float, inclu
   }
   // متوسط العمولة على الفاتورة الواحدة بالنصيب
   let blended = s_shop * r_shop + s_app * r_app + s_corp * r_corp;
+  let d0 = compute_full(fixed, price, vcost, vat, inclusive, disc, target, current, 0.0, 0.0, 0.0);
+  let net = float(unwrap_or(get(d0, "net_price"), 0.0));
+  let paid = float(unwrap_or(get(d0, "paid"), 0.0));
+  let vcostx = float(unwrap_or(get(d0, "vcost"), 0.0));
+  // أساس العمولة: الصافي قبل الضريبة (ديفولت) أو الإجمالي اللي دفعه العميل
+  let base_amt = net;
+  if (base_mode == 1) {
+    base_amt = paid;
+  }
+  // بنحوّل المتوسط لنسبة على المبلغ اللي العميل دفعه، عشان الحساب يفضل على مسار واحد
+  let factor = 1.0;
+  if (paid > 0.0) {
+    factor = base_amt / paid;
+  }
+  let rate_paid = blended * factor;
+  if (rate_paid > 0.95) {
+    rate_paid = 0.95;
+  }
   // الحساب كله بيتعمل مرة واحدة على متوسط العمولة، فالأرقام القديمة تفضل زي ما هي
-  let d = compute_full(fixed, price, vcost, vat, inclusive, disc, target, current, 1.0, blended, 0.0);
-  let net = float(unwrap_or(get(d, "net_price"), 0.0));
-  let paid = float(unwrap_or(get(d, "paid"), 0.0));
-  let vcostx = float(unwrap_or(get(d, "vcost"), 0.0));
+  let d = compute_full(fixed, price, vcost, vat, inclusive, disc, target, current, 1.0, rate_paid, 0.0);
   let chans = [];
-  push(chans, chan_row("shop", s_shop, r_shop, paid, net));
-  push(chans, chan_row("app", s_app, r_app, paid, net));
-  push(chans, chan_row("corp", s_corp, r_corp, paid, net));
+  push(chans, chan_row("shop", s_shop, r_shop, base_amt, net, vcostx, fixed));
+  push(chans, chan_row("app", s_app, r_app, base_amt, net, vcostx, fixed));
+  push(chans, chan_row("corp", s_corp, r_corp, base_amt, net, vcostx, fixed));
   put(d, "channels", chans);
+  put(d, "comm_base", "net");
+  if (base_mode == 1) {
+    put(d, "comm_base", "paid");
+  }
+  put(d, "comm_base_amount", round2(base_amt));
+  put(d, "per_channel", per_chan);
   put(d, "blend_rate", blended);
   put(d, "app_share", s_app + s_corp);
   put(d, "share_shop", s_shop);

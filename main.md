@@ -58,7 +58,9 @@ if (s_shop + s_app + s_corp == 0.0 && share_old > 0.0) {
   c_app = comm_old;
   s_shop = 1.0 - share_old;
 }
-return respond(200, calc.compute_mix(fixed, price, vcost, vat, int(inclusive), disc, target, current, s_shop, c_shop, s_app, c_app, s_corp, c_corp, fees));
+let cbase = calc.fnum(body, "cbase");
+let perch = calc.fnum(body, "pc");
+return respond(200, calc.compute_mix(fixed, price, vcost, vat, int(inclusive), disc, target, current, s_shop, c_shop, s_app, c_app, s_corp, c_corp, fees, int(cbase), int(perch)));
 ```
 
 ```route:GET /api/calc
@@ -88,7 +90,9 @@ if (s_shop + s_app + s_corp == 0.0 && share_old > 0.0) {
   c_app = comm_old;
   s_shop = 1.0 - share_old;
 }
-return respond(200, calc.compute_mix(fixed, price, vcost, vat, int(inclusive), disc, target, current, s_shop, c_shop, s_app, c_app, s_corp, c_corp, fees));
+let cbase = calc.fnum(query, "cbase");
+let perch = calc.fnum(query, "pc");
+return respond(200, calc.compute_mix(fixed, price, vcost, vat, int(inclusive), disc, target, current, s_shop, c_shop, s_app, c_app, s_corp, c_corp, fees, int(cbase), int(perch)));
 ```
 
 ```route:POST /api/dish

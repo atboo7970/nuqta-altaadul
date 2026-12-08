@@ -76,7 +76,7 @@ let MODE = 'one';
 let last = null;
 // حالة الشاشة اللي مش بتتحسب على السيرفر: الهدف، الوحدات الحالية، والضريبة والخصم.
 const st = {target: 0, current: 0, vat: 0, inclusive: 0, discount: 0,
-            fees: 0, apps: 0, dish: null, bd: {fixed: {}, vcost: {}},
+            fees: 0, apps: 0, cbase: 0, perch: 0, dish: null, bd: {fixed: {}, vcost: {}},
             ch: {shop: {s: 0, c: 0}, app: {s: 0, c: 0}, corp: {s: 0, c: 0}}};
 // قنوات البيع: المحل، تطبيق التوصيل، تطبيق الشركة. كل واحدة بنصيب وعمولة.
 const CHKEYS = ['shop', 'app', 'corp'];
@@ -123,7 +123,7 @@ function readInputs() {
     s_shop: st.ch.shop.s, c_shop: st.ch.shop.c,
     s_app: st.ch.app.s, c_app: st.ch.app.c,
     s_corp: st.ch.corp.s, c_corp: st.ch.corp.c,
-    fees: st.fees
+    fees: st.fees, cbase: st.cbase, pc: st.perch
   };
 }
 
@@ -173,6 +173,8 @@ function writeHash(n) {
   if (n.discount > 0) h += '&d=' + n.discount;
   if (n.inclusive == 1) h += '&inc=1';
   if (chanOn()) h += '&ch=' + chParam() + '&fe=' + n.fees;
+  if (st.cbase == 1) h += '&cb=1';
+  if (st.perch == 1) h += '&pc=1';
   if (st.dish) h += '&dh=' + encodeURIComponent(st.dish);
   if (SHOP) h += '&k=' + SHOP;
   if (location.hash !== h) history.replaceState(null, '', h);
@@ -208,6 +210,8 @@ function readHash() {
   }
   if (m.cm != null && !m.ch) st.ch.app.c = Math.min(0.9, Math.max(0, parseNum(m.cm)));
   if (m.fe != null) st.fees = Math.min(0.9, Math.max(0, parseNum(m.fe)));
+  if (m.cb != null) st.cbase = parseNum(m.cb) == 1 ? 1 : 0;
+  if (m.pc != null) st.perch = parseNum(m.pc) == 1 ? 1 : 0;
   st.apps = appShare() > 0 ? 1 : 0;
   if (m.dh) st.dish = m.dh;
   if (m.f == null && m.p == null && m.v == null) return false;
@@ -570,7 +574,14 @@ function openSheet(kind) {
       '</div>').join('') +
       '<div class="sheet-row"><label for="feesIn">مصاريف تانية على التطبيقات ٪ <i class="ext">↗</i></label>' +
       '<input id="feesIn" inputmode="decimal" value="' + (st.fees ? toAr(nf1.format(st.fees * 100)) : '') + '"></div>' +
-      '<p class="sheet-note"><i class="ext">↗</i> بند خارجي: فلوس بتطلع لطرف برّه، مش بتفضل عندك.</p>';
+      '<div class="basebox"><span>العمولة على</span>' +
+      '<div class="sheet-chips" id="cbChips">' +
+      '<button type="button" data-cb="0"' + (st.cbase == 0 ? ' class="on"' : '') + '>الصافي قبل الضريبة</button>' +
+      '<button type="button" data-cb="1"' + (st.cbase == 1 ? ' class="on"' : '') + '>الإجمالي المدفوع</button>' +
+      '</div></div>' +
+      '<div class="switchrow"><span>تعادل لكل قناة لوحده</span>' +
+      '<button class="sw' + (st.perch ? ' on' : '') + '" id="pcSw" type="button" role="switch" aria-checked="' +
+      (st.perch ? 'true' : 'false') + '"></button></div>';
     ok.textContent = 'طبّق';
     ok.classList.add('ghost');
     paintMix();
@@ -624,6 +635,8 @@ function applySheet() {
     });
     st.fees = Math.min(0.9, Math.max(0, parseNum(($('feesIn') || {}).value || '') / 100));
     st.apps = appShare() > 0 ? 1 : 0;
+    const cbOn = document.querySelector('#cbChips button.on');
+    st.cbase = cbOn && cbOn.dataset.cb == '1' ? 1 : 0;
     closeSheet(); run(); return;
   }
   if (kind === 'dish') {
@@ -717,6 +730,23 @@ document.addEventListener('click', e => {
   const det = e.target.closest('[data-det]');
   if (det) { openSheet(det.dataset.det); return; }
   if (e.target.closest('#taxBtn')) { openSheet('tax'); return; }
+  const cb = e.target.closest('[data-cb]');
+  if (cb) {
+    document.querySelectorAll('#cbChips button').forEach(b => b.classList.toggle('on', b === cb));
+    st.cbase = cb.dataset.cb == '1' ? 1 : 0;
+    paintMix();
+    return;
+  }
+  if (e.target.closest('#pcSw')) {
+    st.perch = st.perch ? 0 : 1;
+    const sw = $('pcSw');
+    if (sw) {
+      sw.classList.toggle('on', !!st.perch);
+      sw.setAttribute('aria-checked', st.perch ? 'true' : 'false');
+    }
+    paintMix();
+    return;
+  }
   if (e.target.closest('#mixBtn')) { openSheet('mix'); return; }
   if (e.target.closest('#goalBtn')) { openSheet('target'); return; }
   if (e.target.closest('#nowBtn')) { openSheet('current'); return; }
@@ -758,7 +788,9 @@ function paintMix() {
   let blend = 0;
   CHKEYS.forEach(k => { blend += ch[k].s * rate[k]; });
   blend = blend / norm;
-  const comm = blend * paid;
+  // أساس العمولة: الصافي قبل الضريبة، أو الإجمالي اللي دفعه العميل
+  const baseAmt = st.cbase == 1 ? paid : net;
+  const comm = blend * baseAmt;
   const netAfter = net - comm;
   const margin = netAfter - nums.vcost;
   CHKEYS.forEach(k => {
@@ -766,16 +798,23 @@ function paintMix() {
     if (!e) return;
     const sh = ch[k].s / norm;
     if (sh <= 0) { e.textContent = 'مش شغالة'; return; }
-    const cm = sh * rate[k] * paid;
-    let txt = fmt0(sh * 100) + '٪ من الفواتير';
+    const cm = sh * rate[k] * baseAmt;
+    let txt = fmt0(sh * 100) + '٪';
     if (rate[k] > 0) {
-      txt += ' · عمولة ' + money(cm) + ' للفاتورة · منيو ' + money(net / (1 - rate[k]));
+      txt += ' · عمولة ' + money(cm) + ' · منيو ' + money(net / (1 - rate[k]));
     } else {
       txt += ' · مفيش عمولة';
     }
+    if (st.perch) {
+      const soloMargin = net - rate[k] * baseAmt - nums.vcost;
+      txt += soloMargin > 0
+        ? ' · لوحده ' + fmt0(Math.ceil(nums.fixed / soloMargin - 1e-9)) + ' فاتورة'
+        : ' · لوحده مفيش تعادل';
+    }
     e.textContent = txt;
   });
-  let txt = 'صافي الفاتورة ' + money(netAfter) + ' بعد عمولة ' + money(comm) + ' ↗';
+  let txt = 'صافي الفاتورة ' + money(netAfter) + ' بعد عمولة ' + money(comm) + ' ↗' +
+    (st.cbase == 1 ? ' على الإجمالي المدفوع' : ' على الصافي قبل الضريبة');
   if (margin > 0) {
     txt += ' · الهامش ' + money(margin) + ' · التعادل ' +
       fmt0(Math.ceil(nums.fixed / margin - 1e-9)) + ' فاتورة';
