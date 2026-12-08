@@ -601,3 +601,36 @@ function compute_mix(fixed: float, price: float, vcost: float, vat: float, inclu
   return d;
 }
 ```
+
+```fn
+// مدخل الطلب كله في مكان واحد: المسار بينده الدالة دي، واللي جوه هنا هو نفسه
+// اللي كان مكتوب مرتين في المسارين (POST وGET)، بنفس الترتيب وبنفس التحويلات.
+function from_request(m: map): map {
+  let fixed = fnum(m, "fixed");
+  let price = fnum(m, "price");
+  let vcost = fnum(m, "vcost");
+  let vat = fnum(m, "vat");
+  let disc = fnum(m, "discount");
+  let inclusive = fnum(m, "inclusive");
+  let target = fnum(m, "target");
+  let current = fnum(m, "current");
+  let s_shop = fnum(m, "s_shop");
+  let c_shop = fnum(m, "c_shop");
+  let s_app = fnum(m, "s_app");
+  let c_app = fnum(m, "c_app");
+  let s_corp = fnum(m, "s_corp");
+  let c_corp = fnum(m, "c_corp");
+  let fees = fnum(m, "fees");
+  // روابط قديمة كانت بتبعت نصيب واحد وعمولة واحدة: بنحوّلها لقناة التطبيق
+  let share_old = fnum(m, "share");
+  let comm_old = fnum(m, "commission");
+  if (s_shop + s_app + s_corp == 0.0 && share_old > 0.0) {
+    s_app = share_old;
+    c_app = comm_old;
+    s_shop = 1.0 - share_old;
+  }
+  let cbase = fnum(m, "cbase");
+  let perch = fnum(m, "pc");
+  return compute_mix(fixed, price, vcost, vat, int(inclusive), disc, target, current, s_shop, c_shop, s_app, c_app, s_corp, c_corp, fees, int(cbase), int(perch));
+}
+```
