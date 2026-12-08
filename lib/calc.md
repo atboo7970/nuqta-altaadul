@@ -458,3 +458,116 @@ function dish_cost(lines: list, extras: list): map {
   return out;
 }
 ```
+
+## قنوات البيع: عمولة لكل قناة لوحدها
+
+العمولة مش حاجة واحدة: المحل مالوش عمولة، وتطبيق التوصيل بياخد نسبته، وتطبيق
+الشركة نسبته تالتة. عشان كده كل قناة ليها **نصيب** من الفواتير و**عمولة** على
+إجمالي فاتورتها، والعمولة بتتحسب على الفاتورة اللي العميل دفعها مش على الصافي.
+
+الترتيب في الحسبة بقى: الفاتورة − الضريبة والخصم = **الصافي**، وناقص عمولة كل
+قناة بنصيبها = **صافي بعد العمولة**، وناقص تكلفة الوحدة = **هامش الوحدة** اللي
+بيتقسم عليه الثابت. العمولة بقت بند ظاهر، مش مدفون جوه الهامش.
+
+المصاريف الإضافية (تسويق، اشتراك) بتتحسب على قنوات التطبيقات بس، لأن المحل
+مابيدفعش اشتراك في نفسه. ولو مجموع النصيب عدّى ١٠٠٪ بنقسمه على مجموعه عشان
+الحساب يفضل معقول بدل ما يطلع هامش سالب من غير سبب.
+
+سعر المنيو على أي قناة = الصافي ÷ (١ − نسبة القناة)، والزيادة = النسبة ÷
+(١ − النسبة). قناة بعمولة ٢٥٪ محتاجة زيادة ٣٣٫٣٪، مش ٢٥٪.
+
+```fn
+function clamp_share(x: float): float {
+  if (x < 0.0) {
+    return 0.0;
+  }
+  if (x > 1.0) {
+    return 1.0;
+  }
+  return x;
+}
+```
+
+```fn
+function clamp_rate(x: float): float {
+  // عمولة أكتر من ٩٠٪ بتخلي المنيو رقم خيالي، فبنقف عند ٩٠
+  if (x < 0.0) {
+    return 0.0;
+  }
+  if (x > 0.9) {
+    return 0.9;
+  }
+  return x;
+}
+```
+
+```fn
+function chan_row(key: string, share: float, rate: float, paid: float, net: float): map {
+  let r = {};
+  put(r, "key", key);
+  put(r, "share", share);
+  put(r, "rate", rate);
+  // نصيب القناة من العمولة على فاتورة واحدة
+  put(r, "comm", round2(share * rate * paid));
+  put(r, "net", round2(net - rate * paid));
+  let menu = net;
+  let mark = 0.0;
+  if (rate > 0.0) {
+    let denom = 1.0 - rate;
+    menu = round2(net / denom);
+    mark = rate / denom * 100.0;
+  }
+  put(r, "menu", menu);
+  put(r, "markup_pct", mark);
+  return r;
+}
+```
+
+```fn
+function compute_mix(fixed: float, price: float, vcost: float, vat: float, inclusive: number, disc: float, target: float, current: float, s_shop_in: float, c_shop_in: float, s_app_in: float, c_app_in: float, s_corp_in: float, c_corp_in: float, fees_in: float): map {
+  let s_shop = clamp_share(s_shop_in);
+  let s_app = clamp_share(s_app_in);
+  let s_corp = clamp_share(s_corp_in);
+  let total = s_shop + s_app + s_corp;
+  if (total > 1.0) {
+    s_shop = s_shop / total;
+    s_app = s_app / total;
+    s_corp = s_corp / total;
+  }
+  let fees = clamp_rate(fees_in);
+  let c_shop = clamp_rate(c_shop_in);
+  let c_app = clamp_rate(c_app_in);
+  let c_corp = clamp_rate(c_corp_in);
+  let r_shop = c_shop;
+  let r_app = c_app + fees;
+  if (r_app > 0.95) {
+    r_app = 0.95;
+  }
+  let r_corp = c_corp + fees;
+  if (r_corp > 0.95) {
+    r_corp = 0.95;
+  }
+  // متوسط العمولة على الفاتورة الواحدة بالنصيب
+  let blended = s_shop * r_shop + s_app * r_app + s_corp * r_corp;
+  // الحساب كله بيتعمل مرة واحدة على متوسط العمولة، فالأرقام القديمة تفضل زي ما هي
+  let d = compute_full(fixed, price, vcost, vat, inclusive, disc, target, current, 1.0, blended, 0.0);
+  let net = float(unwrap_or(get(d, "net_price"), 0.0));
+  let paid = float(unwrap_or(get(d, "paid"), 0.0));
+  let vcostx = float(unwrap_or(get(d, "vcost"), 0.0));
+  let chans = [];
+  push(chans, chan_row("shop", s_shop, r_shop, paid, net));
+  push(chans, chan_row("app", s_app, r_app, paid, net));
+  push(chans, chan_row("corp", s_corp, r_corp, paid, net));
+  put(d, "channels", chans);
+  put(d, "blend_rate", blended);
+  put(d, "app_share", s_app + s_corp);
+  put(d, "share_shop", s_shop);
+  put(d, "fees", fees);
+  // الصافي بعد العمولة = الهامش + تكلفة الوحدة، فالسطرين بيتقفلوا مع بعض بالقرش
+  let margin = float(unwrap_or(get(d, "margin"), 0.0));
+  let net_after = round2(margin + vcostx);
+  put(d, "net_after_comm", net_after);
+  put(d, "comm_money", round2(net - net_after));
+  return d;
+}
+```

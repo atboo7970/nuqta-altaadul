@@ -163,6 +163,80 @@ let empty = calc.dish_cost([], []);
 total = total + 1;
 if (check("L empty", s(empty, "total"), "0")) { pass = pass + 1; }
 
+// م) كل الفواتير على التطبيق بعمولة ٢٥٪: الفاتورة ١٠٠ ← عمولة ٢٥، صافي ٧٥،
+// هامش ٣٥ (١٠٠ − ٤٠ − ٢٥)، والتعادل ٣٠٠٠ ÷ ٣٥ = ٨٦ فاتورة.
+// ومنيو التطبيق لازم يبقى ١٠٠ ÷ ٠٫٧٥ = ١٣٣٫٣٣ عشان يسيب نفس الصافي.
+let m1 = calc.compute_mix(3000.0, 100.0, 40.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.25, 0.0, 0.0, 0.0);
+let mch = get(m1, "channels");
+let mapp = at(mch, 1);
+total = total + 1;
+if (check("M comm", s(m1, "comm_money"), "25")) { pass = pass + 1; }
+total = total + 1;
+if (check("M net after", s(m1, "net_after_comm"), "75")) { pass = pass + 1; }
+total = total + 1;
+if (check("M margin", s(m1, "margin"), "35")) { pass = pass + 1; }
+total = total + 1;
+if (check("M units", s(m1, "units"), "86")) { pass = pass + 1; }
+total = total + 1;
+if (check("M app menu", s(mapp, "menu"), "133.33")) { pass = pass + 1; }
+total = total + 1;
+if (check("M app comm", s(mapp, "comm"), "25")) { pass = pass + 1; }
+
+// ن) ٦٠٪ محل بعمولة صفر و٤٠٪ تطبيق بعمولة ٢٥٪: متوسط العمولة ١٠٪،
+// فالعمولة على الفاتورة ١٠، والصافي ٩٠، والهامش ٥٠، والتعادل ٦٠ فاتورة.
+let n1 = calc.compute_mix(3000.0, 100.0, 40.0, 0.0, 0, 0.0, 0.0, 0.0, 0.6, 0.0, 0.4, 0.25, 0.0, 0.0, 0.0);
+total = total + 1;
+if (check("N comm", s(n1, "comm_money"), "10")) { pass = pass + 1; }
+total = total + 1;
+if (check("N net after", s(n1, "net_after_comm"), "90")) { pass = pass + 1; }
+total = total + 1;
+if (check("N margin", s(n1, "margin"), "50")) { pass = pass + 1; }
+total = total + 1;
+if (check("N units", s(n1, "units"), "60")) { pass = pass + 1; }
+let nch = get(n1, "channels");
+let nshop = at(nch, 0);
+total = total + 1;
+if (check("N shop comm", s(nshop, "comm"), "0")) { pass = pass + 1; }
+
+// س) كل الفواتير في المحل: مفيش عمولة خالص، والصافي هو الفاتورة نفسها.
+let o1 = calc.compute_mix(3000.0, 100.0, 40.0, 0.0, 0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+total = total + 1;
+if (check("O comm", s(o1, "comm_money"), "0")) { pass = pass + 1; }
+total = total + 1;
+if (check("O net after", s(o1, "net_after_comm"), "100")) { pass = pass + 1; }
+total = total + 1;
+if (check("O margin", s(o1, "margin"), "60")) { pass = pass + 1; }
+total = total + 1;
+if (check("O units", s(o1, "units"), "50")) { pass = pass + 1; }
+
+// ع) نصيبين مجموعهم ١٢٠٪: بيتقسم على مجموعه ٥٠٪ / ٥٠٪، فمتوسط العمولة ١٢٫٥٪.
+let p1 = calc.compute_mix(3000.0, 100.0, 40.0, 0.0, 0, 0.0, 0.0, 0.0, 0.6, 0.0, 0.6, 0.25, 0.0, 0.0, 0.0);
+total = total + 1;
+if (check("P comm", s(p1, "comm_money"), "12.5")) { pass = pass + 1; }
+total = total + 1;
+if (check("P net after", s(p1, "net_after_comm"), "87.5")) { pass = pass + 1; }
+total = total + 1;
+if (check("P units", s(p1, "units"), "64")) { pass = pass + 1; }
+
+// ف) تطبيق الشركة بعمولة ١٥٪ لوحده: عمولة ١٥، صافي ٨٥، هامش ٤٥، تعادل ٦٧.
+let q1 = calc.compute_mix(3000.0, 100.0, 40.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.15, 0.0);
+total = total + 1;
+if (check("Q comm", s(q1, "comm_money"), "15")) { pass = pass + 1; }
+total = total + 1;
+if (check("Q net after", s(q1, "net_after_comm"), "85")) { pass = pass + 1; }
+total = total + 1;
+if (check("Q units", s(q1, "units"), "67")) { pass = pass + 1; }
+
+// ص) مصاريف إضافية ٥٪ على المحل بس: مابتدخلش، لأنها مصاريف تطبيقات.
+let mixR = calc.compute_mix(3000.0, 100.0, 40.0, 0.0, 0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.05);
+total = total + 1;
+if (check("R shop fees", s(mixR, "comm_money"), "0")) { pass = pass + 1; }
+
+// ق) نفس المصاريف على التطبيق: بتتضاف على العمولة، فالمتوسط ٣٠٪.
+let mixT = calc.compute_mix(3000.0, 100.0, 40.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.25, 0.0, 0.0, 0.05);
+total = total + 1;
+if (check("T app fees", s(mixT, "comm_money"), "30")) { pass = pass + 1; }
+
 print("");
 print("النتيجة: " + str(pass) + " من " + str(total));
 if (pass == total) {

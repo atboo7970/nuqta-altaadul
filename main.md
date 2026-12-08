@@ -43,10 +43,22 @@ let disc = calc.fnum(body, "discount");
 let inclusive = calc.fnum(body, "inclusive");
 let target = calc.fnum(body, "target");
 let current = calc.fnum(body, "current");
-let share = calc.fnum(body, "share");
-let comm = calc.fnum(body, "commission");
+let s_shop = calc.fnum(body, "s_shop");
+let c_shop = calc.fnum(body, "c_shop");
+let s_app = calc.fnum(body, "s_app");
+let c_app = calc.fnum(body, "c_app");
+let s_corp = calc.fnum(body, "s_corp");
+let c_corp = calc.fnum(body, "c_corp");
 let fees = calc.fnum(body, "fees");
-return respond(200, calc.compute_full(fixed, price, vcost, vat, int(inclusive), disc, target, current, share, comm, fees));
+// روابط قديمة كانت بتبعت نصيب واحد وعمولة واحدة: بنحوّلها لقناة التطبيق
+let share_old = calc.fnum(body, "share");
+let comm_old = calc.fnum(body, "commission");
+if (s_shop + s_app + s_corp == 0.0 && share_old > 0.0) {
+  s_app = share_old;
+  c_app = comm_old;
+  s_shop = 1.0 - share_old;
+}
+return respond(200, calc.compute_mix(fixed, price, vcost, vat, int(inclusive), disc, target, current, s_shop, c_shop, s_app, c_app, s_corp, c_corp, fees));
 ```
 
 ```route:GET /api/calc
@@ -62,10 +74,21 @@ let disc = calc.fnum(query, "discount");
 let inclusive = calc.fnum(query, "inclusive");
 let target = calc.fnum(query, "target");
 let current = calc.fnum(query, "current");
-let share = calc.fnum(query, "share");
-let comm = calc.fnum(query, "commission");
+let s_shop = calc.fnum(query, "s_shop");
+let c_shop = calc.fnum(query, "c_shop");
+let s_app = calc.fnum(query, "s_app");
+let c_app = calc.fnum(query, "c_app");
+let s_corp = calc.fnum(query, "s_corp");
+let c_corp = calc.fnum(query, "c_corp");
 let fees = calc.fnum(query, "fees");
-return respond(200, calc.compute_full(fixed, price, vcost, vat, int(inclusive), disc, target, current, share, comm, fees));
+let share_old = calc.fnum(query, "share");
+let comm_old = calc.fnum(query, "commission");
+if (s_shop + s_app + s_corp == 0.0 && share_old > 0.0) {
+  s_app = share_old;
+  c_app = comm_old;
+  s_shop = 1.0 - share_old;
+}
+return respond(200, calc.compute_mix(fixed, price, vcost, vat, int(inclusive), disc, target, current, s_shop, c_shop, s_app, c_app, s_corp, c_corp, fees));
 ```
 
 ```route:POST /api/dish
