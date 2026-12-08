@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نقطة التعادل — كام وحدة تغطي مصاريفك؟</title>
+<meta name="theme-color" content="#171310">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/sheet.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="#171310"/>
+      <path d="M5 22.5h22" stroke="#5b5148" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M5 26L27 9" stroke="#7fe3b0" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="13.6" cy="22.5" r="2.6" fill="#171310" stroke="#7fe3b0" stroke-width="1.8"/>
+    </svg>
+    <div class="brand">
+      <h1>نقطة التعادل</h1>
+      <p id="sub">كام وحدة تبيعها في الشهر وتغطي مصاريفك؟</p>
+    </div>
+    <a class="midad" href="https://github.com/midadlang/midad" target="_blank" rel="noopener" title="مكتوبة بلغة مداد" aria-label="مداد على GitHub"><svg viewBox="0 0 208 128" aria-hidden="true"><path d="M27.5 7.5 H180.5 L200.5 27.5 V100.5 L180.5 120.5 H27.5 L7.5 100.5 V27.5 Z" fill="none" stroke="currentColor" stroke-width="15" stroke-linejoin="miter" stroke-linecap="butt"/><path d="M30 98 V30 H50 L70 55 L90 30 H110 V98 H90 V59 L78 71 H62 L50 59 V98 Z" fill="currentColor"/><path class="accent" d="M145.0 28 H165.0 V44 L145.0 68 Z" fill="currentColor"/><circle class="accent" cx="156" cy="92" r="12" fill="currentColor"/></svg><span>مداد</span></a>
+  </header>
+
+  <nav class="presets" id="presets" aria-label="أمثلة جاهزة">
+    <button type="button" data-preset="cafe">كشك قهوة</button>
+    <button type="button" data-preset="shop">متجر ملابس</button>
+    <button type="button" data-preset="resto">مطعم صغير</button>
+    <button type="button" data-preset="loss">حالة خسارة</button>
+  </nav>
+
+  <section class="card nums" aria-label="أرقامك">
+    <div class="card-head">
+      <h2 class="card-title">أرقامك في الشهر</h2>
+      <div class="head-tools">
+        <button class="mixbtn" id="mixBtn" type="button" aria-label="قنوات البيع" hidden>توصيل</button>
+        <button class="taxbtn" id="taxBtn" type="button" aria-label="الضريبة والخصم">٪</button>
+        <div class="modes" id="modes" role="group" aria-label="طريقة الحساب">
+          <button type="button" data-mode="one" class="on">منتج واحد</button>
+          <button type="button" data-mode="avg">متوسط</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="rlabel">
+        <b>التكاليف الثابتة<button class="det" type="button" data-det="fixed">تفصيل</button></b>
+        <i id="hintFixed">إيجار، مرتبات، كهربا، نت</i>
+      </div>
+      <div class="rinput">
+        <input id="fixed" type="text" inputmode="decimal" autocomplete="off" value="30000" aria-label="التكاليف الثابتة في الشهر">
+        <span>ج.م</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="rlabel">
+        <b id="lblPrice"><span id="lblPriceTxt">سعر الوحدة</span></b>
+        <i id="hintPrice">اللي العميل بيدفعه</i>
+      </div>
+      <div class="rinput">
+        <input id="price" type="text" inputmode="decimal" autocomplete="off" value="250" aria-label="سعر بيع الوحدة">
+        <span>ج.م</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="rlabel">
+        <b id="lblCost"><span id="lblCostTxt">تكلفة الوحدة</span><button class="det" type="button" data-det="vcost">تفصيل</button></b>
+        <i id="hintCost">اللي دفعته انت فيها</i>
+      </div>
+      <div class="rinput">
+        <input id="vcost" type="text" inputmode="decimal" autocomplete="off" value="150" aria-label="التكلفة المتغيرة للوحدة">
+        <span>ج.م</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="hero" id="hero" aria-live="polite">
+    <div class="hero-label" id="heroLabel">عشان تغطي مصاريفك لازم تبيع</div>
+    <div class="hero-num"><span id="units">٣٠٠</span><span class="hero-unit" id="heroUnit">وحدة</span></div>
+    <p class="hero-line" id="heroLine"></p>
+    <div class="stats">
+      <div class="stat"><span class="k">إيراد التعادل</span><span class="v" id="revenue">—</span></div>
+      <div class="stat"><span class="k" id="lblMargin">هامش الوحدة</span><span class="v" id="margin">—</span></div>
+      <div class="stat"><span class="k">نسبة الهامش</span><span class="v" id="marginPct">—</span></div>
+    </div>
+    <div class="hero-foot" id="heroFoot"></div>
+    <button class="goal" id="goalBtn" type="button"></button>
+  </section>
+
+  <button class="nowbar" id="nowBtn" type="button"></button>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">المكسب والخسارة</h2>
+      <span class="hint" id="chartHint"></span>
+    </div>
+    <div class="chart" id="chart"></div>
+    <div class="legend">
+      <span><i class="dot loss"></i>تحت الخط: خسارة</span>
+      <span><i class="dot gain"></i>فوق الخط: مكسب</span>
+    </div>
+  </section>
+
+  <section class="card" id="scenCard">
+    <div class="card-head">
+      <h2 class="card-title">لو رقم اتحرك ١٠٪</h2>
+      <span class="hint" id="taxChip"></span>
+    </div>
+    <ul class="scen" id="scen"></ul>
+  </section>
+
+</div>
+
+<div class="sheetwrap" id="sheetWrap" hidden>
+  <div class="sheetback" data-close="1"></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grip"></div>
+    <div class="sheet-head">
+      <h2 id="sheetTitle">—</h2>
+      <button class="sheet-back" id="sheetBack" type="button" hidden>رجوع</button>
+      <button class="sheet-x" type="button" data-close="1" aria-label="قفل">✕</button>
+    </div>
+    <p class="sheet-sub" id="sheetSub"></p>
+    <div class="sheet-body" id="sheetBody"></div>
+    <button class="sheet-ok" id="sheetOk" type="button">تم</button>
+  </section>
+</div>
+
+<script src="/js/format.js"></script>
+<script src="/js/copy.js"></script>
+<script src="/js/state.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/render.js"></script>
+<script src="/js/sheet.js"></script>
+<script src="/js/events.js"></script>
+<script src="/js/dish.js"></script>
+<script src="/js/shop.js"></script>
+<script src="/js/boot.js"></script>
+</body>
+</html>
