@@ -580,8 +580,10 @@ function openSheet(kind) {
       '<button type="button" data-cb="1"' + (st.cbase == 1 ? ' class="on"' : '') + '>الإجمالي المدفوع</button>' +
       '</div></div>' +
       '<div class="switchrow"><span>تعادل لكل قناة لوحده</span>' +
+      '<span class="swend"><span class="swstate' + (st.perch ? ' on' : '') + '" id="pcState">' +
+      (st.perch ? 'شغال' : 'مقفول') + '</span>' +
       '<button class="sw' + (st.perch ? ' on' : '') + '" id="pcSw" type="button" role="switch" aria-checked="' +
-      (st.perch ? 'true' : 'false') + '"></button></div>';
+      (st.perch ? 'true' : 'false') + '"></button></span></div>';
     ok.textContent = 'طبّق';
     ok.classList.add('ghost');
     paintMix();
@@ -743,6 +745,11 @@ document.addEventListener('click', e => {
     if (sw) {
       sw.classList.toggle('on', !!st.perch);
       sw.setAttribute('aria-checked', st.perch ? 'true' : 'false');
+    }
+    const lb = $('pcState');
+    if (lb) {
+      lb.textContent = st.perch ? 'شغال' : 'مقفول';
+      lb.classList.toggle('on', !!st.perch);
     }
     paintMix();
     return;
