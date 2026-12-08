@@ -1,0 +1,54 @@
+/* طبقة ٢: الأساس. الريسِت، جسم الصفحة، الهيدر، الأزرار اللي فوق. */
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(120% 60% at 50% -10%, #fffdf6 0%, rgba(255,253,246,0) 60%),
+    var(--paper);
+  color:var(--ink);
+  font-family:'IBM Plex Sans Arabic','Noto Kufi Arabic',system-ui,-apple-system,'Segoe UI',sans-serif;
+  font-size:16px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.wrap{max-width:460px;margin:0 auto;padding:11px 14px 8px}
+
+/* ---- header ---- */
+.top{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.mark{width:30px;height:30px;flex:0 0 auto;border-radius:9px}
+.brand h1{margin:0;font-size:17.5px;font-weight:700;letter-spacing:-.2px;line-height:1.25}
+.brand p{margin:0;font-size:11px;color:var(--muted);line-height:1.25}
+.brand{flex:1 1 auto;min-width:0}
+/* ---- midad credit: the language's own optical mark + wordmark, links to the repo ---- */
+.midad{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;
+  text-decoration:none;color:var(--ink2);opacity:.9;
+  padding:2px 1px;border-radius:8px;
+}
+.midad svg{display:block;height:20px;width:auto;color:var(--ink)}
+.midad svg .accent{fill:#A05F11}
+.midad span{font-size:11.5px;font-weight:600;line-height:1;letter-spacing:.1px}
+.midad:hover{opacity:1;color:var(--ink)}
+
+/* ---- presets ---- */
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 7px}
+.presets button{
+  border:1px solid var(--line);background:#fffdf7;color:var(--ink2);
+  font:inherit;font-size:10.5px;font-weight:500;padding:6px 2px;border-radius:10px;
+  cursor:pointer;transition:background .15s,border-color .15s,color .15s;
+}
+.presets button:hover{border-color:#d6c8ad}
+.presets button.on{background:var(--ink);border-color:var(--ink);color:#fdfaf2;box-shadow:0 6px 16px rgba(25,20,17,.16)}
+
+/* ---- switch between one product and an average ticket ---- */
+.modes{
+  display:inline-flex;flex:0 0 auto;gap:1px;padding:1px;
+  border:1px solid var(--line);background:#fffdf7;border-radius:999px;
+}
+.modes button{
+  border:0;background:transparent;font:inherit;font-size:9.5px;font-weight:600;
+  color:var(--muted);padding:3px 7px;border-radius:999px;cursor:pointer;line-height:1.15;
+  transition:background .15s,color .15s;
+}
+.modes button.on{background:var(--ink);color:#fdfaf2}
