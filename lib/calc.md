@@ -92,8 +92,8 @@ function units_for(fixed: float, price: float, vcost: float): number {
 ```fn
 function row(key: string, fixed: float, price: float, vcost: float): map {
   let r = {};
-  put(r, "key", key);
-  put(r, "units", units_for(fixed, price, vcost));
+  r = put(r, "key", key);
+  r = put(r, "units", units_for(fixed, price, vcost));
   return r;
 }
 ```
@@ -114,39 +114,39 @@ function compute(fixed_in: float, price_in: float, vcost_in: float): map {
   }
 
   let out = {};
-  put(out, "fixed", fixed);
-  put(out, "price", price);
-  put(out, "vcost", vcost);
+  out = put(out, "fixed", fixed);
+  out = put(out, "price", price);
+  out = put(out, "vcost", vcost);
   let margin = price - vcost;
-  put(out, "margin", margin);
+  out = put(out, "margin", margin);
 
   if (price <= 0.0) {
-    put(out, "status", "no_price");
-    put(out, "units", -1);
+    out = put(out, "status", "no_price");
+    out = put(out, "units", -1);
     return out;
   }
 
   if (margin <= 0.0) {
-    put(out, "status", "no_margin");
-    put(out, "units", -1);
-    put(out, "loss_per_unit", pounds(0.0 - margin));
-    put(out, "min_price", pounds(vcost + 1.0));
-    put(out, "margin_pct", margin / price * 100.0);
+    out = put(out, "status", "no_margin");
+    out = put(out, "units", -1);
+    out = put(out, "loss_per_unit", pounds(0.0 - margin));
+    out = put(out, "min_price", pounds(vcost + 1.0));
+    out = put(out, "margin_pct", margin / price * 100.0);
     return out;
   }
 
   let units = units_for(fixed, price, vcost);
-  put(out, "units", units);
+  out = put(out, "units", units);
   if (units == 0) {
-    put(out, "status", "zero_fixed");
+    out = put(out, "status", "zero_fixed");
   } else {
-    put(out, "status", "ok");
+    out = put(out, "status", "ok");
   }
-  put(out, "revenue", pounds(float(units) * price));
-  put(out, "margin_pct", margin / price * 100.0);
-  put(out, "per_day", ceil_int(float(units) / 30.0));
-  put(out, "per_week", ceil_int(float(units) / 4.0));
-  put(out, "profit_at_units", pounds(float(units) * margin - fixed));
+  out = put(out, "revenue", pounds(float(units) * price));
+  out = put(out, "margin_pct", margin / price * 100.0);
+  out = put(out, "per_day", ceil_int(float(units) / 30.0));
+  out = put(out, "per_week", ceil_int(float(units) / 4.0));
+  out = put(out, "profit_at_units", pounds(float(units) * margin - fixed));
 
   let scen = [];
   push(scen, row("price_up", fixed, price * 1.1, vcost));
@@ -155,7 +155,7 @@ function compute(fixed_in: float, price_in: float, vcost_in: float): map {
   push(scen, row("vcost_down", fixed, price, vcost * 0.9));
   push(scen, row("fixed_up", fixed * 1.1, price, vcost));
   push(scen, row("fixed_down", fixed * 0.9, price, vcost));
-  put(out, "scenarios", scen);
+  out = put(out, "scenarios", scen);
   return out;
 }
 ```
@@ -205,8 +205,8 @@ function units_from_margin(fixed: float, margin: float): number {
 function row2(key: string, fixed: float, netx: float, vcostx: float, share: float, comm: float, paidx: float): map {
   let m = round2(netx - vcostx - share * comm * paidx);
   let r = {};
-  put(r, "key", key);
-  put(r, "units", units_from_margin(fixed, m));
+  r = put(r, "key", key);
+  r = put(r, "units", units_from_margin(fixed, m));
   return r;
 }
 ```
@@ -274,18 +274,18 @@ function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: fl
   let comm = take;
 
   let out = {};
-  put(out, "fixed", fixed);
-  put(out, "price", gross);
-  put(out, "net_price", net);
-  put(out, "vcost", vcost);
-  put(out, "vat", vat);
-  put(out, "inclusive", inclusive);
-  put(out, "discount", disc);
-  put(out, "paid", paid);
-  put(out, "app_share", share);
-  put(out, "commission", comm_in);
-  put(out, "fees", fees);
-  put(out, "take", take);
+  out = put(out, "fixed", fixed);
+  out = put(out, "price", gross);
+  out = put(out, "net_price", net);
+  out = put(out, "vcost", vcost);
+  out = put(out, "vat", vat);
+  out = put(out, "inclusive", inclusive);
+  out = put(out, "discount", disc);
+  out = put(out, "paid", paid);
+  out = put(out, "app_share", share);
+  out = put(out, "commission", comm_in);
+  out = put(out, "fees", fees);
+  out = put(out, "take", take);
   // سعر المنيو على التطبيق اللي بيسيب نفس هامش المحل:
   // السعر × (١ − نسبة التطبيق) = الصافي، فالسعر = الصافي ÷ (١ − النسبة).
   // والزيادة المطلوبة = النسبة ÷ (١ − النسبة)، مش النسبة نفسها.
@@ -296,71 +296,71 @@ function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: fl
     app_price = round2(net / denom);
     app_markup = take / denom * 100.0;
   }
-  put(out, "app_price", app_price);
-  put(out, "app_markup_pct", app_markup);
+  out = put(out, "app_price", app_price);
+  out = put(out, "app_markup_pct", app_markup);
   // الهامش في المحل، والهامش عبر التطبيق، والهامش المختلط بينهم.
   let inshop = round2(net - vcost);
   let app = round2(net - vcost - comm * paid);
   let margin = round2(net - vcost - share * comm * paid);
-  put(out, "margin_inshop", inshop);
-  put(out, "margin_app", app);
-  put(out, "margin", margin);
+  out = put(out, "margin_inshop", inshop);
+  out = put(out, "margin_app", app);
+  out = put(out, "margin", margin);
 
   if (net <= 0.0) {
-    put(out, "status", "no_price");
-    put(out, "units", -1);
+    out = put(out, "status", "no_price");
+    out = put(out, "units", -1);
     return out;
   }
 
   if (margin <= 0.0) {
-    put(out, "status", "no_margin");
-    put(out, "units", -1);
-    put(out, "loss_per_unit", pounds(0.0 - margin));
-    put(out, "min_price", pounds(vcost + 1.0));
-    put(out, "margin_pct", margin / net * 100.0);
+    out = put(out, "status", "no_margin");
+    out = put(out, "units", -1);
+    out = put(out, "loss_per_unit", pounds(0.0 - margin));
+    out = put(out, "min_price", pounds(vcost + 1.0));
+    out = put(out, "margin_pct", margin / net * 100.0);
     return out;
   }
 
   let units = units_from_margin(fixed, margin);
-  put(out, "units", units);
+  out = put(out, "units", units);
   if (units == 0) {
-    put(out, "status", "zero_fixed");
+    out = put(out, "status", "zero_fixed");
   } else {
-    put(out, "status", "ok");
+    out = put(out, "status", "ok");
   }
-  put(out, "revenue", pounds(float(units) * net));
-  put(out, "margin_pct", margin / net * 100.0);
-  put(out, "per_day", ceil_int(float(units) / 30.0));
-  put(out, "per_week", ceil_int(float(units) / 4.0));
-  put(out, "profit_at_units", pounds(float(units) * margin - fixed));
+  out = put(out, "revenue", pounds(float(units) * net));
+  out = put(out, "margin_pct", margin / net * 100.0);
+  out = put(out, "per_day", ceil_int(float(units) / 30.0));
+  out = put(out, "per_week", ceil_int(float(units) / 4.0));
+  out = put(out, "profit_at_units", pounds(float(units) * margin - fixed));
 
   // الهدف: كام وحدة لو عايز يطلع بمكسب صافي معيّن بعد ما يغطي مصاريفه
   if (target > 0.0) {
-    put(out, "target", pounds(target));
+    out = put(out, "target", pounds(target));
     let ut = units_from_margin(fixed + target, margin);
-    put(out, "units_for_target", ut);
-    put(out, "extra_units", ut - units);
+    out = put(out, "units_for_target", ut);
+    out = put(out, "extra_units", ut - units);
   } else {
-    put(out, "target", 0);
-    put(out, "units_for_target", -1);
-    put(out, "extra_units", 0);
+    out = put(out, "target", 0);
+    out = put(out, "units_for_target", -1);
+    out = put(out, "extra_units", 0);
   }
 
   // واقف فين دلوقتي: بتبيع كام وحدة في الشهر فعلاً
   if (current > 0.0) {
-    put(out, "current", pounds(current));
-    put(out, "current_profit", pounds(current * margin - fixed));
-    put(out, "gap_units", pounds(current) - units);
+    out = put(out, "current", pounds(current));
+    out = put(out, "current_profit", pounds(current * margin - fixed));
+    out = put(out, "gap_units", pounds(current) - units);
     let safe = 0.0;
     if (units > 0) {
       safe = (current - float(units)) / float(units) * 100.0;
     }
-    put(out, "safety_pct", safe);
+    out = put(out, "safety_pct", safe);
   } else {
-    put(out, "current", 0);
-    put(out, "current_profit", 0);
-    put(out, "gap_units", 0);
-    put(out, "safety_pct", 0.0);
+    out = put(out, "current", 0);
+    out = put(out, "current_profit", 0);
+    out = put(out, "gap_units", 0);
+    out = put(out, "safety_pct", 0.0);
   }
 
   let scen = [];
@@ -370,7 +370,7 @@ function compute_full(fixed_in: float, price_in: float, vcost_in: float, vat: fl
   push(scen, row2("vcost_down", fixed, net, vcost * 0.9, share, comm, paid));
   push(scen, row2("fixed_up", fixed * 1.1, net, vcost, share, comm, paid));
   push(scen, row2("fixed_down", fixed * 0.9, net, vcost, share, comm, paid));
-  put(out, "scenarios", scen);
+  out = put(out, "scenarios", scen);
   return out;
 }
 ```
@@ -429,9 +429,9 @@ function dish_cost(lines: list, extras: list): map {
     items = items + c;
     raw = raw + c0;
     let r = {};
-    put(r, "name", str(unwrap_or(get(l, "name"), "")));
-    put(r, "cost", c);
-    put(r, "cost_no_waste", c0);
+    r = put(r, "name", str(unwrap_or(get(l, "name"), "")));
+    r = put(r, "cost", c);
+    r = put(r, "cost_no_waste", c0);
     push(rows, r);
     i = i + 1;
   }
@@ -443,18 +443,18 @@ function dish_cost(lines: list, extras: list): map {
     let c = round2(fnum(e, "cost"));
     ex = ex + c;
     let r = {};
-    put(r, "name", str(unwrap_or(get(e, "name"), "")));
-    put(r, "cost", c);
+    r = put(r, "name", str(unwrap_or(get(e, "name"), "")));
+    r = put(r, "cost", c);
     push(exrows, r);
     j = j + 1;
   }
-  put(out, "lines", rows);
-  put(out, "extras", exrows);
-  put(out, "items_total", round2(items));
-  put(out, "extras_total", round2(ex));
-  put(out, "total", round2(items + ex));
-  put(out, "no_waste_total", round2(raw + ex));
-  put(out, "waste_cost", round2(items - raw));
+  out = put(out, "lines", rows);
+  out = put(out, "extras", exrows);
+  out = put(out, "items_total", round2(items));
+  out = put(out, "extras_total", round2(ex));
+  out = put(out, "total", round2(items + ex));
+  out = put(out, "no_waste_total", round2(raw + ex));
+  out = put(out, "waste_cost", round2(items - raw));
   return out;
 }
 ```
@@ -504,20 +504,20 @@ function clamp_rate(x: float): float {
 ```fn
 function chan_row(key: string, share: float, rate: float, base_amt: float, net: float, vcost: float, fixed: float): map {
   let r = {};
-  put(r, "key", key);
-  put(r, "share", share);
-  put(r, "rate", rate);
+  r = put(r, "key", key);
+  r = put(r, "share", share);
+  r = put(r, "rate", rate);
   // نصيب القناة من العمولة على فاتورة واحدة
-  put(r, "comm", round2(share * rate * base_amt));
+  r = put(r, "comm", round2(share * rate * base_amt));
   let solo_net = round2(net - rate * base_amt);
-  put(r, "net", solo_net);
+  r = put(r, "net", solo_net);
   // التعادل لو الفواتير كلها على القناة دي لوحدها
   let solo_margin = round2(solo_net - vcost);
-  put(r, "margin_solo", solo_margin);
+  r = put(r, "margin_solo", solo_margin);
   if (solo_margin > 0.0) {
-    put(r, "units_solo", units_from_margin(fixed, solo_margin));
+    r = put(r, "units_solo", units_from_margin(fixed, solo_margin));
   } else {
-    put(r, "units_solo", -1);
+    r = put(r, "units_solo", -1);
   }
   let menu = net;
   let mark = 0.0;
@@ -526,8 +526,8 @@ function chan_row(key: string, share: float, rate: float, base_amt: float, net: 
     menu = round2(net / denom);
     mark = rate / denom * 100.0;
   }
-  put(r, "menu", menu);
-  put(r, "markup_pct", mark);
+  r = put(r, "menu", menu);
+  r = put(r, "markup_pct", mark);
   return r;
 }
 ```
@@ -582,22 +582,22 @@ function compute_mix(fixed: float, price: float, vcost: float, vat: float, inclu
   push(chans, chan_row("shop", s_shop, r_shop, base_amt, net, vcostx, fixed));
   push(chans, chan_row("app", s_app, r_app, base_amt, net, vcostx, fixed));
   push(chans, chan_row("corp", s_corp, r_corp, base_amt, net, vcostx, fixed));
-  put(d, "channels", chans);
-  put(d, "comm_base", "net");
+  d = put(d, "channels", chans);
+  d = put(d, "comm_base", "net");
   if (base_mode == 1) {
-    put(d, "comm_base", "paid");
+    d = put(d, "comm_base", "paid");
   }
-  put(d, "comm_base_amount", round2(base_amt));
-  put(d, "per_channel", per_chan);
-  put(d, "blend_rate", blended);
-  put(d, "app_share", s_app + s_corp);
-  put(d, "share_shop", s_shop);
-  put(d, "fees", fees);
+  d = put(d, "comm_base_amount", round2(base_amt));
+  d = put(d, "per_channel", per_chan);
+  d = put(d, "blend_rate", blended);
+  d = put(d, "app_share", s_app + s_corp);
+  d = put(d, "share_shop", s_shop);
+  d = put(d, "fees", fees);
   // الصافي بعد العمولة = الهامش + تكلفة الوحدة، فالسطرين بيتقفلوا مع بعض بالقرش
   let margin = float(unwrap_or(get(d, "margin"), 0.0));
   let net_after = round2(margin + vcostx);
-  put(d, "net_after_comm", net_after);
-  put(d, "comm_money", round2(net - net_after));
+  d = put(d, "net_after_comm", net_after);
+  d = put(d, "comm_money", round2(net - net_after));
   return d;
 }
 ```
