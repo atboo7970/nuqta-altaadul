@@ -125,15 +125,15 @@ function units_for(fixed: float, price: float, vcost: float): number {
 
 ```
 ARG MIDAD_VERSION=0.7.0
-ARG MIDAD_SHA256=a542b9dcce55b2604713cffbc2dd4f12640174aacabefa9e0a42e41771736ca8
+ARG MIDAD_SHA256=85fef74f068c258c387d7b381f0a395a915051462d09b8f4c993d1dc2f5ccfcc
 
+COPY vendor/midad.b64.* /tmp/b64/
 RUN set -eux; \
-    curl -fsSL -o /tmp/midad.tgz "https://github.com/midadlang/midad/releases/download/v${MIDAD_VERSION}/midad-x86_64-unknown-linux-gnu.tar.gz"; \
-    echo "${MIDAD_SHA256}  /tmp/midad.tgz" | sha256sum -c -; \
-    tar -xzf /tmp/midad.tgz -C /usr/local/bin midad; \
+    cat /tmp/b64/midad.b64.* | base64 -d | xz -dc > /usr/local/bin/midad; \
+    echo "${MIDAD_SHA256}  /usr/local/bin/midad" | sha256sum -c -; \
     chmod 0755 /usr/local/bin/midad; \
-    rm -f /tmp/midad.tgz; \
-    midad --version
+    rm -rf /tmp/b64; \
+    test "$(midad --version)" = "midad ${MIDAD_VERSION}"
 ```
 
 السطر اللي بيفرق هو `sha256sum -c -`: لو الملف اللي نزّل مش هو اللي اتوقّعته، البناء بيقف. النسخة لوحدها بتقول «عايز 0.7.0»؛ والـsha بيقول «وعايز نفس البايتات». ملف الـrelease بيتغيّر، والـsha هو اللي بيمسك التغيير.
@@ -141,7 +141,7 @@ RUN set -eux; \
 قيمة الـsha مش بتتكتب من الذاكرة. بتتنزّل من جنب الملف نفسه، وبتتقارن:
 
 ```
-curl -fsSL "https://github.com/midadlang/midad/releases/download/v0.7.0/midad-x86_64-unknown-linux-gnu.tar.gz.sha256"
+# الأرشيف الرسمي بقى 404؛ النسخة محفوظة في vendor/ — تفاصيلها في vendor/README-midad.md
 # a542b9dcce55b2604713cffbc2dd4f12640174aacabefa9e0a42e41771736ca8  midad-x86_64-unknown-linux-gnu.tar.gz
 ```
 
