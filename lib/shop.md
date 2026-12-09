@@ -70,13 +70,13 @@ function load(k: string): map {
   db.close(h);
   let out = {};
   if (len(rows) == 0) {
-    put(out, "found", false);
+    out = put(out, "found", false);
     return out;
   }
   let r = at(rows, 0);
-  put(out, "found", true);
-  put(out, "doc", str(unwrap_or(get(r, "doc"), "")));
-  put(out, "ts", str(unwrap_or(get(r, "ts"), 0)));
+  out = put(out, "found", true);
+  out = put(out, "doc", str(unwrap_or(get(r, "doc"), "")));
+  out = put(out, "ts", str(unwrap_or(get(r, "ts"), 0)));
   return out;
 }
 ```

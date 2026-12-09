@@ -124,8 +124,8 @@ function units_for(fixed: float, price: float, vcost: float): number {
 مداد لسه قبل 1.0، والتغييرات بين الإصدارات حقيقية: 0.5.0 غيّر قارئ الـfrontmatter كله، و0.5.1 غيّر مكتبة JSON لأسباب أمنية. يعني «آخر نسخة» مش قرار سليم: اللي بيبني لازم يبني على نفس اللي اتجرّب.
 
 ```
-ARG MIDAD_VERSION=0.6.0
-ARG MIDAD_SHA256=27953e2486d6876f293a23e588514857e7ef412dbb86c353d1c3b7c82b02fb10
+ARG MIDAD_VERSION=0.7.0
+ARG MIDAD_SHA256=a542b9dcce55b2604713cffbc2dd4f12640174aacabefa9e0a42e41771736ca8
 
 RUN set -eux; \
     curl -fsSL -o /tmp/midad.tgz "https://github.com/midadlang/midad/releases/download/v${MIDAD_VERSION}/midad-x86_64-unknown-linux-gnu.tar.gz"; \
@@ -136,13 +136,13 @@ RUN set -eux; \
     midad --version
 ```
 
-السطر اللي بيفرق هو `sha256sum -c -`: لو الملف اللي نزّل مش هو اللي اتوقّعته، البناء بيقف. النسخة لوحدها بتقول «عايز 0.6.0»؛ والـsha بيقول «وعايز نفس البايتات». ملف الـrelease بيتغيّر، والـsha هو اللي بيمسك التغيير.
+السطر اللي بيفرق هو `sha256sum -c -`: لو الملف اللي نزّل مش هو اللي اتوقّعته، البناء بيقف. النسخة لوحدها بتقول «عايز 0.7.0»؛ والـsha بيقول «وعايز نفس البايتات». ملف الـrelease بيتغيّر، والـsha هو اللي بيمسك التغيير.
 
 قيمة الـsha مش بتتكتب من الذاكرة. بتتنزّل من جنب الملف نفسه، وبتتقارن:
 
 ```
-curl -fsSL "https://github.com/midadlang/midad/releases/download/v0.6.0/midad-x86_64-unknown-linux-gnu.tar.gz.sha256"
-# 27953e2486d6876f293a23e588514857e7ef412dbb86c353d1c3b7c82b02fb10  midad-x86_64-unknown-linux-gnu.tar.gz
+curl -fsSL "https://github.com/midadlang/midad/releases/download/v0.7.0/midad-x86_64-unknown-linux-gnu.tar.gz.sha256"
+# a542b9dcce55b2604713cffbc2dd4f12640174aacabefa9e0a42e41771736ca8  midad-x86_64-unknown-linux-gnu.tar.gz
 ```
 
 القيمة دي مطابقة لللي في الـDockerfile في الريبوهين، واتأكدنا منها النهارده بتنزيل الملف وحسابه. الـtar فيه ملفين: `midad` و`libmidad_rt.a`. الـDockerfile بيفكّ الأول بس، وده كفاية لأن التطبيق بيشتغل على المفسّر؛ لو هتعمل بناء أصلي (--native-all) لازم الاتنين يفضلوا جنب بعض.

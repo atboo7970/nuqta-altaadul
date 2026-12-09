@@ -102,31 +102,31 @@ if (check("H price_up", str(unwrap_or(get(first, "units"), -1)), "240")) { pass 
 // فراخ: ٠٫٢٥ ÷ ٠٫٧ × ١٢٠ = ٤٢٫٨٦ | أرز: ٠٫١٥ ÷ ٠٫٩٨ × ٣٨ = ٥٫٨٢ | زيت: ٢٫٨٥
 let l1 = [];
 let r1 = {};
-put(r1, "name", "فراخ");
-put(r1, "price", 120.0);
-put(r1, "qty", 0.25);
-put(r1, "waste", 0.3);
+r1 = put(r1, "name", "فراخ");
+r1 = put(r1, "price", 120.0);
+r1 = put(r1, "qty", 0.25);
+r1 = put(r1, "waste", 0.3);
 push(l1, r1);
 let r2 = {};
-put(r2, "name", "أرز");
-put(r2, "price", 38.0);
-put(r2, "qty", 0.15);
-put(r2, "waste", 0.02);
+r2 = put(r2, "name", "أرز");
+r2 = put(r2, "price", 38.0);
+r2 = put(r2, "qty", 0.15);
+r2 = put(r2, "waste", 0.02);
 push(l1, r2);
 let r3 = {};
-put(r3, "name", "زيت");
-put(r3, "price", 95.0);
-put(r3, "qty", 0.03);
-put(r3, "waste", 0.0);
+r3 = put(r3, "name", "زيت");
+r3 = put(r3, "price", 95.0);
+r3 = put(r3, "qty", 0.03);
+r3 = put(r3, "waste", 0.0);
 push(l1, r3);
 let e1 = [];
 let x1 = {};
-put(x1, "name", "تغليف");
-put(x1, "cost", 2.5);
+x1 = put(x1, "name", "تغليف");
+x1 = put(x1, "cost", 2.5);
 push(e1, x1);
 let x2 = {};
-put(x2, "name", "غاز");
-put(x2, "cost", 1.0);
+x2 = put(x2, "name", "غاز");
+x2 = put(x2, "cost", 1.0);
 push(e1, x2);
 
 let dish = calc.dish_cost(l1, e1);
@@ -143,10 +143,10 @@ if (check("T waste_cost", s(dish, "waste_cost"), "12.98")) { pass = pass + 1; }
 
 // ي) الفاقد لوحده بيفرق: نفس الطبق بفاقد صفر يطلع ٣٠ مش ٤٢٫٨٦
 let r1b = {};
-put(r1b, "name", "فراخ");
-put(r1b, "price", 120.0);
-put(r1b, "qty", 0.25);
-put(r1b, "waste", 0.0);
+r1b = put(r1b, "name", "فراخ");
+r1b = put(r1b, "price", 120.0);
+r1b = put(r1b, "qty", 0.25);
+r1b = put(r1b, "waste", 0.0);
 let l2 = [];
 push(l2, r1b);
 let d2 = calc.dish_cost(l2, []);
